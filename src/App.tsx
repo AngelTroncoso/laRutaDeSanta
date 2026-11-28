@@ -21,6 +21,7 @@ import './App.css'
 type Stop = {
   city: string
   country: string
+  countryCode: string
   continent: 'América' | 'Europa' | 'Asia' | 'África' | 'Oceanía'
   lat: number
   lon: number
@@ -92,6 +93,7 @@ const stops: Stop[] = countries
     return {
       city: capitalName,
       country: country.name.common,
+      countryCode: country.cca2,
       continent,
       lat,
       lon,
@@ -287,7 +289,15 @@ function App() {
                     }}
                     aria-label={`${stop.city}, ${stop.country}`}
                   >
-                    <span />
+                    <span className="flag-shell">
+                      <img
+                        src={`/flags/${stop.countryCode}.svg`}
+                        alt=""
+                        className="country-flag"
+                        loading="lazy"
+                        draggable={false}
+                      />
+                    </span>
                   </button>
                 </Marker>
               )
