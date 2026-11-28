@@ -275,7 +275,7 @@ function App() {
           <div className="brand-mark"><Snowflake size={18} /></div>
           <div>
             <span className="brand-name">Santa Tracker</span>
-            <span className="brand-live"><i /> LIVE JOURNEY</span>
+            <span className="brand-live"><i /> LIVE JOURNEY · BUILD 9426546</span>
           </div>
         </div>
         <div className="countdown" aria-label="Countdown until Christmas">
@@ -367,11 +367,11 @@ function App() {
                     'interpolate',
                     ['linear'],
                     ['zoom'],
-                    1, 0.45,
-                    4, 1,
-                    7, 1.5,
+                    1, 0.9,
+                    4, 1.6,
+                    7, 2.4,
                   ],
-                  'line-opacity': 0.68,
+                  'line-opacity': 0.92,
                 }}
               />
               <Layer

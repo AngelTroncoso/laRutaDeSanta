@@ -51,7 +51,13 @@
   min-height: 0;
 }
 .route-panel { border-right: 1px solid rgba(174, 213, 207, .07); }
-.stats-panel { border-left: 1px solid rgba(174, 213, 207, .07); padding: 18px 14px; }
+.stats-panel {
+  border-left: 1px solid rgba(174, 213, 207, .07);
+  padding: 18px 14px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #294d49 transparent;
+}
 
 .panel-heading {
   height: 58px; display: flex; align-items: center; justify-content: space-between;
