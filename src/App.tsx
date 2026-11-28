@@ -78,11 +78,34 @@ const utcFromLocalMidnight = (timezone: string, date: Date) => {
 }
 
 const countrySymbols: Record<string, string> = {
-  AR: '🧉', AU: '🦘', AT: '🎻', BR: '🎭', CA: '🍁', CL: '🗿', CN: '🏮',
-  CO: '☕', CU: '🎺', DE: '🏰', EG: '🐪', ES: '💃', FR: '🗼', GB: '👑',
-  GR: '🏛️', IN: '🪷', IT: '🍝', JP: '⛩️', MX: '🌮', NL: '🌷', NZ: '🥝',
-  PE: '🦙', PT: '🐓', RU: '🏰', KR: '🏯', TH: '🐘', TR: '🧿', US: '🗽',
-  UY: '🥩', VE: '🎶', ZA: '🦁',
+  AD: '⛪', AE: '🕌', AF: '🏔️', AG: '⛵', AL: '🦅', AM: '⛪', AO: '🦁',
+  AR: '🧉', AU: '🦘', AT: '🎻', AZ: '🧿', BA: '🌉', BB: '🏏', BD: '🐅',
+  BE: '🍫', BF: '🐎', BG: '🌹', BH: '🏝️', BI: '🥁', BJ: '🦁', BN: '🕌',
+  BO: '🦙', BR: '🎭', BS: '🌊', BT: '🐉', BW: '🦓', BY: '🧺', BZ: '🦋',
+  CA: '🍁', CD: '🦍', CF: '🌳', CG: '🌿', CH: '🏔️', CI: '🧪', CL: '🗿',
+  CM: '🦍', CN: '🏮', CO: '☕', CR: '🌋', CU: '🎺', CV: '⛵', CY: '🕊️',
+  CZ: '🏰', DE: '🏰', DJ: '🌊', DK: '🏰', DM: '🌺', DO: '⚾', DZ: '🏜️',
+  EC: '🌋', EE: '🏰', EG: '🐪', ER: '🫒', ES: '💃', ET: '☕', FI: '🎅',
+  FJ: '🌴', FR: '🗼', GA: '🦍', GB: '👑',   GD: '🌰', GE: '🍇', GH: '🥁', FM: '🌊',
+  GM: '🐊', GN: '🥁', GQ: '🌴', GR: '🏛️', GT: '🌋', GW: '🌴', GY: '💧',
+  HN: '🦎', HR: '🌊', HT: '🏰', HU: '🌉', ID: '🏝️', IE: '☘️', IL: '🕍',
+  IN: '🪷', IQ: '🌴', IR: '🌹', IS: '❄️', IT: '🍝', JM: '🎵', JO: '🏜️',
+  JP: '⛩️', KE: '🦒', KG: '🏔️', KH: '🏛️', KI: '🌴', KM: '🌺', KN: '🏝️',
+  KP: '⭐', KR: '🏯', KW: '🦅', KZ: '🦅', LA: '🐘', LB: '🌲', LC: '🌴',
+  LI: '🏰', LK: '🦁', LR: '🌴', LS: '🏔️', LT: '🏰', LU: '🏰', LV: '🎄',
+  LY: '🐎', MA: '🕌', MC: '🎰', MD: '🍇', ME: '🏔️', MG: '🦎', MH: '🌊',
+  MK: '🏛️', ML: '🎶', MM: '🪷', MN: '🐎', MR: '🐪', MT: '🏰', MU: '🦤',
+  MV: '🏝️', MW: '🐟', MX: '🌮', MY: '🌴', MZ: '🐚', NA: '🦏', NE: '🐪',
+  NG: '🦅', NI: '🌋', NL: '🌷', NO: '⛵', NP: '🏔️', NR: '🌴', NZ: '🥝',
+  OM: '🦅', PA: '🐆', PE: '🦙', PG: '🦜', PH: '🐚', PK: '🕌', PL: '🦅',
+  PT: '🐓', PW: '🌴', PY: '🧉', QA: '🐎', RO: '🏰', RS: '🏛️', RU: '🏰',
+  RW: '⛰️', SA: '🕌', SB: '🌴', SC: '🐢', SD: '🐫', SE: '🌲', SG: '🦁',
+  SI: '🏔️', SK: '🏰', SL: '🦍', SM: '🏰', SN: '🌴', SO: '🐪', SR: '🌿',
+  SS: '🦒', ST: '🌴', SV: '🌋', SY: '🏛️', SZ: '🦁', TD: '🐪', TG: '🌴',
+  TH: '🐘', TJ: '🏔️', TL: '🌺', TM: '🐎', TN: '🌴', TO: '🐋', TR: '🧿',
+  TT: '🎺', TV: '🌴', TZ: '🦒', UA: '🌻', UG: '🦓', US: '🗽', UY: '🥩',
+  UZ: '🏜️', VA: '⛪', VC: '🌴', VE: '🎶', VN: '🐉', VU: '🌋', WS: '🌴',
+  YE: '🐪', ZA: '🦁', ZM: '🦅', ZW: '🦁',
 }
 const stops: Stop[] = countries
   .filter((country) => country.independent && country.capital.length > 0)
@@ -411,7 +434,16 @@ function App() {
             transition={{ duration: 0.35 }}
           >
             <div className="countdown-symbol" aria-label={`Símbolo típico de ${activeDistance.country}`}>
-              {countrySymbols[activeDistance.countryCode] ?? '🎄'}
+              {countrySymbols[activeDistance.countryCode] ? (
+                <span aria-hidden="true">{countrySymbols[activeDistance.countryCode]}</span>
+              ) : (
+                <img
+                  src={`/flags/${activeDistance.countryCode}.svg`}
+                  alt={`Bandera de ${activeDistance.country}`}
+                  loading="eager"
+                  draggable={false}
+                />
+              )}
             </div>
             <span><Clock3 size={10} /> 25 DEC {christmasCountdown.targetYear}</span>
             <strong>
