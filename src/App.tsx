@@ -275,7 +275,10 @@ function App() {
           <div className="brand-mark"><Snowflake size={18} /></div>
           <div>
             <span className="brand-name">Santa Tracker</span>
-            <span className="brand-live"><i /> LIVE JOURNEY · BUILD 9426546</span>
+            <span className="brand-live">
+              <i /> LIVE JOURNEY
+              <b className="build-tag">BUILD CHECK · 531FF81</b>
+            </span>
           </div>
         </div>
         <div className="countdown" aria-label="Countdown until Christmas">

@@ -27,7 +27,19 @@
   border: 1px solid rgba(151, 215, 205, .14);
 }
 .brand-name { display: block; font-family: Georgia, serif; font-size: 17px; color: #eef8f6; }
-.brand-live { display: flex; align-items: center; gap: 5px; margin-top: 3px; font-size: 8px; letter-spacing: 1.7px; color: #79b0a8; }
+.brand-live { display: flex; align-items: center; gap: 6px; margin-top: 4px; font-size: 8px; letter-spacing: 1.4px; color: #9ac8c0; }
+.build-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 6px;
+  border: 1px solid rgba(123, 227, 205, .45);
+  border-radius: 5px;
+  background: rgba(57, 150, 128, .22);
+  color: #a9ffe9;
+  font: 700 8px/1.2 ui-monospace, Consolas, monospace;
+  letter-spacing: .35px;
+  white-space: nowrap;
+}
 .brand-live i, .live-pill i { width: 5px; height: 5px; border-radius: 50%; background: #72d4bd; box-shadow: 0 0 10px #72d4bd; }
 
 .countdown { justify-self: center; display: grid; grid-template-columns: auto auto; column-gap: 12px; align-items: baseline; }
