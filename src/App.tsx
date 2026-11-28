@@ -6,6 +6,7 @@ import 'maplibre-gl/dist/maplibre-gl.css'
 import {
   ChevronLeft,
   ChevronRight,
+  Clock3,
   Gift,
   MapPin,
   Pause,
@@ -76,6 +77,13 @@ const utcFromLocalMidnight = (timezone: string, date: Date) => {
   return guess
 }
 
+const countrySymbols: Record<string, string> = {
+  AR: '🧉', AU: '🦘', AT: '🎻', BR: '🎭', CA: '🍁', CL: '🗿', CN: '🏮',
+  CO: '☕', CU: '🎺', DE: '🏰', EG: '🐪', ES: '💃', FR: '🗼', GB: '👑',
+  GR: '🏛️', IN: '🪷', IT: '🍝', JP: '⛩️', MX: '🌮', NL: '🌷', NZ: '🥝',
+  PE: '🦙', PT: '🐓', RU: '🏰', KR: '🏯', TH: '🐘', TR: '🧿', US: '🗽',
+  UY: '🥩', VE: '🎶', ZA: '🦁',
+}
 const stops: Stop[] = countries
   .filter((country) => country.independent && country.capital.length > 0)
   .map((country) => {
@@ -172,6 +180,33 @@ function App() {
 
   const activeDistance = stops[Math.min(stops.length - 1, routePosition.index)]
   const delivered = Math.round(progress * 725000)
+  const christmasCountdown = useMemo(() => {
+    const year = now.getUTCFullYear()
+    let target = utcFromLocalMidnight(
+      activeDistance.timezone,
+      new Date(Date.UTC(year, 11, 25)),
+    )
+    if (target <= now.getTime()) {
+      target = utcFromLocalMidnight(
+        activeDistance.timezone,
+        new Date(Date.UTC(year + 1, 11, 25)),
+      )
+    }
+
+    const remaining = Math.max(0, target - now.getTime())
+    const totalSeconds = Math.floor(remaining / 1000)
+    const days = Math.floor(totalSeconds / 86400)
+    const hours = Math.floor((totalSeconds % 86400) / 3600)
+    const minutes = Math.floor((totalSeconds % 3600) / 60)
+    const seconds = totalSeconds % 60
+    return {
+      days,
+      hours,
+      minutes,
+      seconds,
+      targetYear: new Date(target).getUTCFullYear(),
+    }
+  }, [now, activeDistance.timezone])
   const hours = String(23 - now.getHours()).padStart(2, '0')
   const minutes = String(59 - now.getMinutes()).padStart(2, '0')
   const seconds = String(59 - now.getSeconds()).padStart(2, '0')
@@ -368,6 +403,24 @@ function App() {
             <strong>{Math.round(progress * 485).toLocaleString()}</strong>
             <small>of 48,500 km</small>
           </div>
+          <motion.div
+            className="stat-card country-countdown"
+            key={activeDistance.countryCode}
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.35 }}
+          >
+            <div className="countdown-symbol" aria-label={`Símbolo típico de ${activeDistance.country}`}>
+              {countrySymbols[activeDistance.countryCode] ?? '🎄'}
+            </div>
+            <span><Clock3 size={10} /> 25 DEC {christmasCountdown.targetYear}</span>
+            <strong>
+              {christmasCountdown.days}<small>d</small>
+              {' '}{String(christmasCountdown.hours).padStart(2, '0')}<small>h</small>
+              {' '}{String(christmasCountdown.minutes).padStart(2, '0')}<small>m</small>
+            </strong>
+            <small>{christmasCountdown.seconds.toString().padStart(2, '0')} segundos · hora local</small>
+          </motion.div>
         </aside>
       </section>
     </main>

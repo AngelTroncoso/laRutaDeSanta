@@ -228,6 +228,45 @@
 .progress-ring::after { content: ''; position: absolute; inset: 6px; border-radius: 50%; background: #0a2424; }
 .progress-ring b { z-index: 1; font-size: 14px; color: #dcebe8; }
 .route-distance strong { margin-top: 7px; font-family: Georgia, serif; font-size: 20px; color: #edf7f5; }
+.country-countdown {
+  height: 148px;
+  position: relative;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 50% 20%, rgba(126, 220, 198, .12), transparent 58px),
+    rgba(20, 51, 50, .42);
+}
+.countdown-symbol {
+  width: 48px;
+  height: 48px;
+  margin-bottom: 5px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 1px solid rgba(174, 213, 207, .11);
+  background: rgba(6, 24, 25, .72);
+  font-size: 28px;
+  line-height: 1;
+  filter: drop-shadow(0 7px 10px rgba(0, 0, 0, .35));
+}
+.country-countdown > span {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: #83aaa3;
+}
+.country-countdown > strong {
+  margin-top: 5px;
+  color: #edf7f5;
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+.country-countdown > strong small {
+  display: inline;
+  margin: 0 2px 0 1px;
+  color: #78a89f;
+  font-size: 8px;
+}
 
 @media (max-width: 980px) {
   .topbar { grid-template-columns: 220px 1fr 50px; }
