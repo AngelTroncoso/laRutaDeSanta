@@ -99,7 +99,34 @@
 .stop-time { text-align: right; font-size: 8px; color: #668580; }
 .stop-time small { display: block; margin-top: 2px; font-size: 7px; color: #52736e; }
 
-.map-stage { position: relative; min-height: 0; overflow: hidden; }
+.map-stage { position: relative; min-height: 0; overflow: hidden; background: #091718; }
+.map-stage .maplibregl-map { background: #091718; }
+.maplibregl-ctrl-attrib { opacity: .45; }
+.maplibregl-ctrl-group {
+  border: 1px solid rgba(174, 213, 207, .12) !important;
+  background: rgba(7, 28, 29, .88) !important;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, .24) !important;
+}
+.maplibregl-ctrl-group button { border-bottom-color: rgba(174, 213, 207, .1) !important; }
+.maplibregl-ctrl-group button span { filter: invert(.85); }
+.map-stop {
+  width: 12px; height: 12px; padding: 0; border: 2px solid #90e0d1;
+  border-radius: 50%; background: #092426; box-shadow: 0 0 0 4px rgba(105, 210, 191, .08);
+  transition: opacity .25s, transform .25s, background .25s;
+}
+.map-stop span { display: block; width: 100%; height: 100%; border-radius: 50%; }
+.map-stop.dimmed { opacity: .22; }
+.map-stop.selected { opacity: 1; }
+.map-stop.visited { background: #70cbb8; }
+.map-stop.active { width: 18px; height: 18px; border-width: 3px; background: #d7fff5; transform: scale(1.15); box-shadow: 0 0 0 8px rgba(105, 210, 191, .12), 0 0 24px rgba(105, 210, 191, .55); }
+.santa-marker {
+  width: 118px;
+  height: 74px;
+  pointer-events: none;
+  filter: drop-shadow(0 10px 14px rgba(0, 0, 0, .58));
+  transform-origin: center;
+}
+.santa-marker img { width: 100%; height: 100%; object-fit: contain; }
 .map-toolbar {
   position: absolute; z-index: 4; top: 18px; left: 20px; right: 20px;
   display: flex; justify-content: space-between; align-items: start;

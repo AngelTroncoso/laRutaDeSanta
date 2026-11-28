@@ -1,4 +1,8 @@
 import { useEffect, useMemo, useState, type CSSProperties } from 'react'
+import Map, { Marker, NavigationControl, Source, Layer } from 'react-map-gl/maplibre'
+import type { ViewState } from 'react-map-gl/maplibre'
+import { motion } from 'motion/react'
+import 'maplibre-gl/dist/maplibre-gl.css'
 import {
   ChevronLeft,
   ChevronRight,
@@ -10,10 +14,6 @@ import {
   Volume2,
   VolumeX,
 } from 'lucide-react'
-import { geoNaturalEarth1, geoPath } from 'd3-geo'
-import { feature } from 'topojson-client'
-import worldCountries from 'world-atlas/countries-110m.json'
-import type { Topology, GeometryCollection } from 'topojson-specification'
 import countries from 'world-countries'
 import { getTimezonesForCountry } from 'countries-and-timezones'
 import './App.css'
@@ -107,9 +107,6 @@ const stops: Stop[] = countries
   .filter((stop): stop is Stop => stop !== null)
   .sort((first, second) => first.utcArrival - second.utcArrival)
 
-const worldTopology = worldCountries as unknown as Topology<{ countries: GeometryCollection }>
-const countryFeatures = feature(worldTopology, worldTopology.objects.countries)
-
 function App() {
   const [progress, setProgress] = useState(54)
   const [playing, setPlaying] = useState(true)
@@ -117,6 +114,14 @@ function App() {
   const [muted, setMuted] = useState(false)
   const [now, setNow] = useState(() => new Date())
   const [continent, setContinent] = useState<'Todos' | Stop['continent']>('Todos')
+  const [viewState, setViewState] = useState<ViewState>({
+    longitude: 10,
+    latitude: 18,
+    zoom: 1.35,
+    bearing: 0,
+    pitch: 18,
+    padding: { top: 0, bottom: 0, left: 0, right: 0 },
+  })
 
   const continents: Array<'Todos' | Stop['continent']> = ['Todos', 'América', 'Europa', 'Asia', 'África', 'Oceanía']
   const filteredStops = useMemo(
@@ -137,21 +142,6 @@ function App() {
     return () => window.clearInterval(timer)
   }, [playing, speed])
 
-  const mapProjection = useMemo(
-    () => geoNaturalEarth1().scale(175).translate([500, 250]).center([0, 4]),
-    [],
-  )
-
-  const countryPath = useMemo(
-    () => geoPath(mapProjection)(countryFeatures) ?? '',
-    [mapProjection],
-  )
-
-  const projectStop = (stop: Stop) => {
-    const point = mapProjection([stop.lon, stop.lat])
-    return point ? { x: point[0], y: point[1] } : { x: 0, y: 0 }
-  }
-
   const routePosition = useMemo(() => {
     const scaled = (progress / 100) * (stops.length - 1)
     const index = Math.max(0, Math.min(stops.length - 2, Math.floor(scaled)))
@@ -161,20 +151,22 @@ function App() {
     const lat = from.lat + (to.lat - from.lat) * fraction
     const lon = from.lon + (to.lon - from.lon) * fraction
     const currentStop = stops[Math.min(stops.length - 1, Math.round(scaled))]
-    const point = mapProjection([lon, lat])
     return {
-      point: point ? { x: point[0], y: point[1] } : { x: 0, y: 0 },
+      longitude: lon,
+      latitude: lat,
       currentStop,
       index: Math.round(scaled),
     }
-  }, [progress, mapProjection])
+  }, [progress])
 
-  const polyline = filteredStops
-    .map((stop, index) => {
-      const point = projectStop(stop)
-      return `${index === 0 ? 'M' : 'L'} ${point.x} ${point.y}`
-    })
-    .join(' ')
+  const globalRoute = useMemo(() => ({
+    type: 'Feature',
+    properties: {},
+    geometry: {
+      type: 'LineString',
+      coordinates: stops.map((stop) => [stop.lon, stop.lat]),
+    },
+  }), [])
 
   const activeDistance = stops[Math.min(stops.length - 1, routePosition.index)]
   const delivered = Math.round(progress * 725000)
@@ -253,75 +245,66 @@ function App() {
             </div>
           </div>
 
-          <svg className="world-map" viewBox="0 0 1000 500" role="img" aria-label="Mapa del recorrido de Santa">
-            <defs>
-              <filter id="glow">
-                <feGaussianBlur stdDeviation="5" result="blur" />
-                <feMerge><feMergeNode in="blur" /><feMergeNode in="SourceGraphic" /></feMerge>
-              </filter>
-              <pattern id="grid" width="50" height="50" patternUnits="userSpaceOnUse">
-                <path d="M 50 0 L 0 0 0 50" fill="none" stroke="rgba(151,190,192,.09)" strokeWidth="1" />
-              </pattern>
-            </defs>
-            <rect width="1000" height="500" fill="url(#grid)" />
-            <g className="continents">
-              <path d={countryPath} />
-            </g>
-            <path className="route-shadow" d={polyline} />
-            <path className="route-line" d={polyline} />
+          <Map
+            {...viewState}
+            onMove={(event) => setViewState(event.viewState)}
+            mapStyle="https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json"
+            style={{ width: '100%', height: '100%' }}
+            minZoom={1}
+            maxZoom={8}
+            attributionControl={false}
+          >
+            <Source id="global-route" type="geojson" data={globalRoute}>
+              <Layer
+                id="route-glow"
+                type="line"
+                paint={{ 'line-color': '#7ddfd0', 'line-width': 7, 'line-opacity': 0.12, 'line-blur': 4 }}
+              />
+              <Layer
+                id="route-line"
+                type="line"
+                paint={{ 'line-color': '#96eee0', 'line-width': 1.5, 'line-opacity': 0.9, 'line-dasharray': [2, 2] }}
+              />
+            </Source>
 
             {stops.map((stop) => {
-              const point = projectStop(stop)
               const globalIndex = stops.findIndex((item) => item.city === stop.city && item.country === stop.country)
               const isSelected = continent === 'Todos' || stop.continent === continent
               const isVisited = globalIndex <= routePosition.index
               return (
-                <g
+                <Marker
                   key={`${stop.country}-${stop.city}`}
-                  className={`stop-marker ${isVisited ? 'visited' : ''} ${isSelected ? 'selected' : 'dimmed'}`}
-                  transform={`translate(${point.x} ${point.y})`}
+                  longitude={stop.lon}
+                  latitude={stop.lat}
+                  anchor="center"
                 >
-                  <circle r="6" />
-                  {stop.city === activeDistance.city && <circle className="marker-ring" r="13" />}
-                </g>
+                  <button
+                    className={`map-stop ${isVisited ? 'visited' : ''} ${isSelected ? 'selected' : 'dimmed'} ${stop.city === activeDistance.city ? 'active' : ''}`}
+                    onClick={(event) => {
+                      event.stopPropagation()
+                      setProgress((globalIndex / Math.max(1, stops.length - 1)) * 100)
+                      setPlaying(false)
+                    }}
+                    aria-label={`${stop.city}, ${stop.country}`}
+                  >
+                    <span />
+                  </button>
+                </Marker>
               )
             })}
 
-            <g className="santa-position" transform={`translate(${routePosition.point.x} ${routePosition.point.y})`} filter="url(#glow)">
-              <ellipse className="santa-halo" cx="0" cy="10" rx="54" ry="20" />
-              <g className="sleigh-art" transform="translate(-48 -31) scale(.78)">
-                <path className="magic-trail" d="M72 54 C42 60 16 54 -20 65" />
-                <path className="reins" d="M66 43 C86 43 96 35 112 31" />
-                <g className="reindeer reindeer-one">
-                  <ellipse cx="112" cy="31" rx="10" ry="6" />
-                  <circle cx="122" cy="27" r="4" />
-                  <path d="M124 24l7-8M128 23l8-2M124 24l-1-8" />
-                  <path d="M106 36l-3 10M114 36l5 9" />
-                  <path d="M104 46l-5 1M119 45l5 1" />
-                </g>
-                <g className="reindeer reindeer-two">
-                  <ellipse cx="92" cy="40" rx="9" ry="5" />
-                  <circle cx="101" cy="36" r="3.5" />
-                  <path d="M103 33l7-7M106 32l7-1M103 33l-1-7" />
-                  <path d="M87 44l-3 9M95 44l5 8" />
-                </g>
-                <path className="sled-runner" d="M16 50 C28 64 57 61 70 51" />
-                <path className="sled-runner" d="M20 57 C31 69 61 67 73 57" />
-                <path className="sleigh-body" d="M3 31 C8 25 18 23 25 27 L68 38 L63 49 L19 43 C10 42 5 38 3 31Z" />
-                <path className="sleigh-rim" d="M10 29 C18 33 48 38 69 42" />
-                <g className="santa">
-                  <circle cx="29" cy="22" r="8" />
-                  <path d="M21 28 C23 21 35 19 38 27 L42 38 L16 35Z" />
-                  <path d="M22 16 L27 5 L33 15Z" />
-                  <circle cx="27" cy="4" r="3" />
-                  <path d="M22 22 Q29 27 36 22" />
-                  <circle cx="38" cy="25" r="4" />
-                </g>
-                <rect className="gift gift-one" x="48" y="33" width="10" height="8" rx="2" />
-                <rect className="gift gift-two" x="56" y="29" width="9" height="8" rx="2" />
-              </g>
-            </g>
-          </svg>
+            <Marker longitude={routePosition.longitude} latitude={routePosition.latitude} anchor="center">
+              <motion.div
+                className="santa-marker"
+                animate={{ y: [0, -4, 0] }}
+                transition={{ duration: 1.8, repeat: Infinity, ease: 'easeInOut' }}
+              >
+                <img src="/santa-sleigh.svg" alt="Trineo de Santa" draggable={false} />
+              </motion.div>
+            </Marker>
+
+            <NavigationControl position="bottom-right" showCompass={false} />
+          </Map>
 
           <article className="location-card">
             <div className="location-icon"><MapPin size={18} /></div>
