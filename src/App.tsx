@@ -10,6 +10,10 @@ import {
   Volume2,
   VolumeX,
 } from 'lucide-react'
+import { geoMercator, geoNaturalEarth1, geoPath } from 'd3-geo'
+import { feature } from 'topojson-client'
+import worldCountries from 'world-atlas/countries-110m.json'
+import type { Topology, GeometryCollection } from 'topojson-specification'
 import './App.css'
 
 type Stop = {
@@ -45,10 +49,8 @@ const stops: Stop[] = [
   { city: 'São Paulo', country: 'Brasil', continent: 'América', lat: -23.55, lon: -46.63, time: '12:00 AM', weather: 'Clear', temperature: '23°C', gifts: '19.1M' },
 ]
 
-const project = (lon: number, lat: number) => ({
-  x: ((lon + 180) / 360) * 1000,
-  y: ((90 - lat) / 180) * 500,
-})
+const worldTopology = worldCountries as unknown as Topology<{ countries: GeometryCollection }>
+const countryFeatures = feature(worldTopology, worldTopology.objects.countries)
 
 function App() {
   const [progress, setProgress] = useState(54)
@@ -77,6 +79,32 @@ function App() {
     return () => window.clearInterval(timer)
   }, [playing, speed])
 
+  const mapProjection = useMemo(() => {
+    if (continent === 'Todos') {
+      return geoNaturalEarth1().scale(175).translate([500, 250]).center([0, 4])
+    }
+
+    const views: Record<Stop['continent'], { center: [number, number]; scale: number }> = {
+      América: { center: [-84, 8], scale: 390 },
+      Europa: { center: [15, 50], scale: 680 },
+      Asia: { center: [95, 30], scale: 520 },
+      África: { center: [20, 2], scale: 520 },
+      Oceanía: { center: [145, -25], scale: 700 },
+    }
+    const view = views[continent]
+    return geoMercator().scale(view.scale).translate([500, 250]).center(view.center)
+  }, [continent])
+
+  const countryPath = useMemo(
+    () => geoPath(mapProjection)(countryFeatures) ?? '',
+    [mapProjection],
+  )
+
+  const projectStop = (stop: Stop) => {
+    const point = mapProjection([stop.lon, stop.lat])
+    return point ? { x: point[0], y: point[1] } : { x: 0, y: 0 }
+  }
+
   const routePosition = useMemo(() => {
     const scaled = (progress / 100) * (filteredStops.length - 1)
     const index = Math.max(0, Math.min(filteredStops.length - 2, Math.floor(scaled)))
@@ -86,12 +114,17 @@ function App() {
     const lat = from.lat + (to.lat - from.lat) * fraction
     const lon = from.lon + (to.lon - from.lon) * fraction
     const currentStop = filteredStops[Math.min(filteredStops.length - 1, Math.round(scaled))]
-    return { point: project(lon, lat), currentStop, index: Math.round(scaled) }
-  }, [progress, filteredStops])
+    const point = mapProjection([lon, lat])
+    return {
+      point: point ? { x: point[0], y: point[1] } : { x: 0, y: 0 },
+      currentStop,
+      index: Math.round(scaled),
+    }
+  }, [progress, filteredStops, mapProjection])
 
   const polyline = filteredStops
     .map((stop, index) => {
-      const point = project(stop.lon, stop.lat)
+      const point = projectStop(stop)
       return `${index === 0 ? 'M' : 'L'} ${point.x} ${point.y}`
     })
     .join(' ')
@@ -182,19 +215,13 @@ function App() {
             </defs>
             <rect width="1000" height="500" fill="url(#grid)" />
             <g className="continents">
-              <path d="M82 95l52-38 74 11 58 49-17 52-49 29-21 70-40 22-31-34-20-76-34-43z" />
-              <path d="M235 280l48 26 42 61-15 75-39 48-25-61-29-73z" />
-              <path d="M446 91l58-32 83 20 38 44-35 35-75-4-52 28-48-21z" />
-              <path d="M500 194l82-22 69 46 20 83-42 93-66-27-42-88-47-51z" />
-              <path d="M628 116l86-41 157 24 74 59-48 54-87-5-50 46-77-29-45-59z" />
-              <path d="M786 290l70 14 51 55-25 47-72-10-40-54z" />
-              <path d="M920 410l28 18-12 27-35-4z" />
+              <path d={countryPath} />
             </g>
             <path className="route-shadow" d={polyline} />
             <path className="route-line" d={polyline} />
 
             {filteredStops.map((stop, index) => {
-              const point = project(stop.lon, stop.lat)
+              const point = projectStop(stop)
               return (
                 <g key={stop.city} className={index <= routePosition.index ? 'stop-marker visited' : 'stop-marker'} transform={`translate(${point.x} ${point.y})`}>
                   <circle r="6" />
@@ -204,10 +231,38 @@ function App() {
             })}
 
             <g className="santa-position" transform={`translate(${routePosition.point.x} ${routePosition.point.y})`} filter="url(#glow)">
-              <circle className="santa-halo" r="22" />
-              <circle className="santa-body" r="9" />
-              <path className="sleigh" d="M-18 9 Q-7 18 12 11 L19 7" />
-              <path className="reindeer" d="M13 1l10-8M18-7l5 1M19-7l-1-6" />
+              <ellipse className="santa-halo" cx="0" cy="10" rx="54" ry="20" />
+              <g className="sleigh-art" transform="translate(-48 -31) scale(.78)">
+                <path className="magic-trail" d="M72 54 C42 60 16 54 -20 65" />
+                <path className="reins" d="M66 43 C86 43 96 35 112 31" />
+                <g className="reindeer reindeer-one">
+                  <ellipse cx="112" cy="31" rx="10" ry="6" />
+                  <circle cx="122" cy="27" r="4" />
+                  <path d="M124 24l7-8M128 23l8-2M124 24l-1-8" />
+                  <path d="M106 36l-3 10M114 36l5 9" />
+                  <path d="M104 46l-5 1M119 45l5 1" />
+                </g>
+                <g className="reindeer reindeer-two">
+                  <ellipse cx="92" cy="40" rx="9" ry="5" />
+                  <circle cx="101" cy="36" r="3.5" />
+                  <path d="M103 33l7-7M106 32l7-1M103 33l-1-7" />
+                  <path d="M87 44l-3 9M95 44l5 8" />
+                </g>
+                <path className="sled-runner" d="M16 50 C28 64 57 61 70 51" />
+                <path className="sled-runner" d="M20 57 C31 69 61 67 73 57" />
+                <path className="sleigh-body" d="M3 31 C8 25 18 23 25 27 L68 38 L63 49 L19 43 C10 42 5 38 3 31Z" />
+                <path className="sleigh-rim" d="M10 29 C18 33 48 38 69 42" />
+                <g className="santa">
+                  <circle cx="29" cy="22" r="8" />
+                  <path d="M21 28 C23 21 35 19 38 27 L42 38 L16 35Z" />
+                  <path d="M22 16 L27 5 L33 15Z" />
+                  <circle cx="27" cy="4" r="3" />
+                  <path d="M22 22 Q29 27 36 22" />
+                  <circle cx="38" cy="25" r="4" />
+                </g>
+                <rect className="gift gift-one" x="48" y="33" width="10" height="8" rx="2" />
+                <rect className="gift gift-two" x="56" y="29" width="9" height="8" rx="2" />
+              </g>
             </g>
           </svg>
 

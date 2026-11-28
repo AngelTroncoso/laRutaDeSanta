@@ -129,10 +129,23 @@
 .stop-marker.visited circle { fill: #70cbb8; }
 .stop-marker .marker-ring { fill: none; stroke: rgba(126, 220, 198, .45); stroke-width: 1; animation: ping 2s ease-out infinite; }
 @keyframes ping { 50% { r: 18px; opacity: .25; } }
-.santa-halo { fill: rgba(126, 220, 198, .12); stroke: rgba(126, 220, 198, .24); }
-.santa-body { fill: #bdf1dc; stroke: #07191b; stroke-width: 3; }
-.sleigh { fill: none; stroke: #ddf5ee; stroke-width: 3; stroke-linecap: round; }
-.reindeer { fill: none; stroke: #ddf5ee; stroke-width: 2; stroke-linecap: round; }
+.santa-halo { fill: rgba(126, 220, 198, .10); stroke: rgba(126, 220, 198, .42); stroke-width: 1; }
+.magic-trail { fill: none; stroke: rgba(221, 245, 238, .58); stroke-width: 2; stroke-dasharray: 4 5; stroke-linecap: round; }
+.reins { fill: none; stroke: #d7b16a; stroke-width: 1.5; }
+.reindeer ellipse, .reindeer circle { fill: #a78b62; stroke: #f0d39a; stroke-width: 1; }
+.reindeer path { fill: none; stroke: #f0d39a; stroke-width: 1.4; stroke-linecap: round; }
+.reindeer-one { animation: reindeer-bob 1s ease-in-out infinite alternate; }
+.reindeer-two { animation: reindeer-bob 1.2s ease-in-out .2s infinite alternate-reverse; }
+@keyframes reindeer-bob { to { transform: translateY(-2px); } }
+.sled-runner { fill: none; stroke: #d9a85c; stroke-width: 2.5; stroke-linecap: round; }
+.sleigh-body { fill: #9f2f35; stroke: #f0c16c; stroke-width: 2; }
+.sleigh-rim { fill: none; stroke: #f0c16c; stroke-width: 2; stroke-linecap: round; }
+.santa circle:first-child { fill: #f1d8b4; stroke: #07191b; stroke-width: 1; }
+.santa path { fill: #b52f38; stroke: #f4e4d2; stroke-width: 1; stroke-linejoin: round; }
+.santa circle { fill: #f6efe3; stroke: #b52f38; stroke-width: 1; }
+.gift { stroke: #f1d79a; stroke-width: 1; }
+.gift-one { fill: #568e78; }
+.gift-two { fill: #c49a4f; }
 
 .location-card {
   position: absolute; z-index: 5; left: 50%; bottom: 80px; transform: translateX(-50%);
