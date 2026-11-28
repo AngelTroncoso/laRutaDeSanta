@@ -15,6 +15,7 @@ import './App.css'
 type Stop = {
   city: string
   country: string
+  continent: 'América' | 'Europa' | 'Asia' | 'África' | 'Oceanía'
   lat: number
   lon: number
   time: string
@@ -24,17 +25,24 @@ type Stop = {
 }
 
 const stops: Stop[] = [
-  { city: 'Auckland', country: 'New Zealand', lat: -36.85, lon: 174.76, time: '10:32 PM', weather: 'Clear', temperature: '19°C', gifts: '42.8M' },
-  { city: 'Sydney', country: 'Australia', lat: -33.87, lon: 151.21, time: '11:08 PM', weather: 'Clear', temperature: '24°C', gifts: '38.4M' },
-  { city: 'Tokyo', country: 'Japan', lat: 35.68, lon: 139.69, time: '12:14 AM', weather: 'Snow', temperature: '-2°C', gifts: '51.2M' },
-  { city: 'Singapore', country: 'Singapore', lat: 1.35, lon: 103.82, time: '1:06 AM', weather: 'Warm', temperature: '27°C', gifts: '12.6M' },
-  { city: 'Dubai', country: 'United Arab Emirates', lat: 25.20, lon: 55.27, time: '2:28 AM', weather: 'Clear', temperature: '18°C', gifts: '8.1M' },
-  { city: 'Cairo', country: 'Egypt', lat: 30.04, lon: 31.24, time: '3:11 AM', weather: 'Clear', temperature: '14°C', gifts: '18.7M' },
-  { city: 'Paris', country: 'France', lat: 48.86, lon: 2.35, time: '4:23 AM', weather: 'Snow', temperature: '-1°C', gifts: '22.9M' },
-  { city: 'London', country: 'United Kingdom', lat: 51.51, lon: -0.12, time: '5:17 AM', weather: 'Fog', temperature: '3°C', gifts: '24.1M' },
-  { city: 'New York', country: 'United States', lat: 40.71, lon: -74.01, time: '6:02 AM', weather: 'Snow', temperature: '-4°C', gifts: '31.6M' },
-  { city: 'Los Angeles', country: 'United States', lat: 34.05, lon: -118.24, time: '7:38 AM', weather: 'Clear', temperature: '12°C', gifts: '28.3M' },
-  { city: 'Reykjavík', country: 'Iceland', lat: 64.14, lon: -21.94, time: '8:44 AM', weather: 'Snow', temperature: '-6°C', gifts: '2.4M' },
+  { city: 'Auckland', country: 'Nueva Zelanda', continent: 'Oceanía', lat: -36.85, lon: 174.76, time: '12:00 AM', weather: 'Clear', temperature: '19°C', gifts: '42.8M' },
+  { city: 'Sydney', country: 'Australia', continent: 'Oceanía', lat: -33.87, lon: 151.21, time: '12:00 AM', weather: 'Clear', temperature: '24°C', gifts: '38.4M' },
+  { city: 'Tokyo', country: 'Japón', continent: 'Asia', lat: 35.68, lon: 139.69, time: '12:00 AM', weather: 'Snow', temperature: '-2°C', gifts: '51.2M' },
+  { city: 'Singapur', country: 'Singapur', continent: 'Asia', lat: 1.35, lon: 103.82, time: '12:00 AM', weather: 'Warm', temperature: '27°C', gifts: '12.6M' },
+  { city: 'Dubái', country: 'Emiratos Árabes Unidos', continent: 'Asia', lat: 25.20, lon: 55.27, time: '12:00 AM', weather: 'Clear', temperature: '18°C', gifts: '8.1M' },
+  { city: 'El Cairo', country: 'Egipto', continent: 'África', lat: 30.04, lon: 31.24, time: '12:00 AM', weather: 'Clear', temperature: '14°C', gifts: '18.7M' },
+  { city: 'París', country: 'Francia', continent: 'Europa', lat: 48.86, lon: 2.35, time: '12:00 AM', weather: 'Snow', temperature: '-1°C', gifts: '22.9M' },
+  { city: 'Londres', country: 'Reino Unido', continent: 'Europa', lat: 51.51, lon: -0.12, time: '12:00 AM', weather: 'Fog', temperature: '3°C', gifts: '24.1M' },
+  { city: 'Reykjavík', country: 'Islandia', continent: 'Europa', lat: 64.14, lon: -21.94, time: '12:00 AM', weather: 'Snow', temperature: '-6°C', gifts: '2.4M' },
+  { city: 'Anchorage', country: 'Estados Unidos', continent: 'América', lat: 61.22, lon: -149.90, time: '12:00 AM', weather: 'Snow', temperature: '-12°C', gifts: '1.8M' },
+  { city: 'Los Ángeles', country: 'Estados Unidos', continent: 'América', lat: 34.05, lon: -118.24, time: '12:00 AM', weather: 'Clear', temperature: '12°C', gifts: '28.3M' },
+  { city: 'Ciudad de México', country: 'México', continent: 'América', lat: 19.43, lon: -99.13, time: '12:00 AM', weather: 'Clear', temperature: '14°C', gifts: '18.9M' },
+  { city: 'Chicago', country: 'Estados Unidos', continent: 'América', lat: 41.88, lon: -87.63, time: '12:00 AM', weather: 'Snow', temperature: '-5°C', gifts: '24.7M' },
+  { city: 'Nueva York', country: 'Estados Unidos', continent: 'América', lat: 40.71, lon: -74.01, time: '12:00 AM', weather: 'Snow', temperature: '-4°C', gifts: '31.6M' },
+  { city: 'Bogotá', country: 'Colombia', continent: 'América', lat: 4.71, lon: -74.07, time: '12:00 AM', weather: 'Rain', temperature: '16°C', gifts: '14.2M' },
+  { city: 'Lima', country: 'Perú', continent: 'América', lat: -12.05, lon: -77.04, time: '12:00 AM', weather: 'Cloudy', temperature: '20°C', gifts: '10.4M' },
+  { city: 'Santiago', country: 'Chile', continent: 'América', lat: -33.45, lon: -70.67, time: '12:00 AM', weather: 'Clear', temperature: '21°C', gifts: '9.8M' },
+  { city: 'São Paulo', country: 'Brasil', continent: 'América', lat: -23.55, lon: -46.63, time: '12:00 AM', weather: 'Clear', temperature: '23°C', gifts: '19.1M' },
 ]
 
 const project = (lon: number, lat: number) => ({
@@ -48,6 +56,13 @@ function App() {
   const [speed, setSpeed] = useState(1)
   const [muted, setMuted] = useState(false)
   const [now, setNow] = useState(() => new Date())
+  const [continent, setContinent] = useState<'Todos' | Stop['continent']>('Todos')
+
+  const continents: Array<'Todos' | Stop['continent']> = ['Todos', 'América', 'Europa', 'Asia', 'África', 'Oceanía']
+  const filteredStops = useMemo(
+    () => continent === 'Todos' ? stops : stops.filter((stop) => stop.continent === continent),
+    [continent],
+  )
 
   useEffect(() => {
     const clock = window.setInterval(() => setNow(new Date()), 1000)
@@ -63,25 +78,25 @@ function App() {
   }, [playing, speed])
 
   const routePosition = useMemo(() => {
-    const scaled = (progress / 100) * (stops.length - 1)
-    const index = Math.min(stops.length - 2, Math.floor(scaled))
+    const scaled = (progress / 100) * (filteredStops.length - 1)
+    const index = Math.max(0, Math.min(filteredStops.length - 2, Math.floor(scaled)))
     const fraction = scaled - index
-    const from = stops[index]
-    const to = stops[index + 1] ?? from
+    const from = filteredStops[index]
+    const to = filteredStops[index + 1] ?? from
     const lat = from.lat + (to.lat - from.lat) * fraction
     const lon = from.lon + (to.lon - from.lon) * fraction
-    const currentStop = stops[Math.round(scaled)]
+    const currentStop = filteredStops[Math.min(filteredStops.length - 1, Math.round(scaled))]
     return { point: project(lon, lat), currentStop, index: Math.round(scaled) }
-  }, [progress])
+  }, [progress, filteredStops])
 
-  const polyline = stops
+  const polyline = filteredStops
     .map((stop, index) => {
       const point = project(stop.lon, stop.lat)
       return `${index === 0 ? 'M' : 'L'} ${point.x} ${point.y}`
     })
     .join(' ')
 
-  const activeDistance = stops[routePosition.index]
+  const activeDistance = filteredStops[Math.min(filteredStops.length - 1, routePosition.index)]
   const delivered = Math.round(progress * 725000)
   const hours = String(23 - now.getHours()).padStart(2, '0')
   const minutes = String(59 - now.getMinutes()).padStart(2, '0')
@@ -110,15 +125,30 @@ function App() {
       <section className="content">
         <aside className="route-panel">
           <div className="panel-heading">
-            <span>Today's route</span>
-            <b>{stops.length} stops</b>
+            <span>Ruta de esta noche</span>
+            <b>{filteredStops.length} paradas</b>
+          </div>
+          <div className="continent-filter" aria-label="Filtrar por continente">
+            {continents.map((item) => (
+              <button
+                key={item}
+                className={continent === item ? 'active' : ''}
+                onClick={() => {
+                  setContinent(item)
+                  setProgress(0)
+                  setPlaying(false)
+                }}
+              >
+                {item}
+              </button>
+            ))}
           </div>
           <div className="stop-list">
-            {stops.map((stop, index) => (
+            {filteredStops.map((stop, index) => (
               <button
                 className={`stop-row ${index === routePosition.index ? 'active' : ''} ${index < routePosition.index ? 'visited' : ''}`}
                 key={stop.city}
-                onClick={() => setProgress((index / (stops.length - 1)) * 100)}
+                onClick={() => setProgress(filteredStops.length === 1 ? 0 : (index / (filteredStops.length - 1)) * 100)}
               >
                 <span className="stop-index">{index < routePosition.index ? '✓' : String(index + 1).padStart(2, '0')}</span>
                 <span className="stop-copy">
@@ -163,7 +193,7 @@ function App() {
             <path className="route-shadow" d={polyline} />
             <path className="route-line" d={polyline} />
 
-            {stops.map((stop, index) => {
+            {filteredStops.map((stop, index) => {
               const point = project(stop.lon, stop.lat)
               return (
                 <g key={stop.city} className={index <= routePosition.index ? 'stop-marker visited' : 'stop-marker'} transform={`translate(${point.x} ${point.y})`}>

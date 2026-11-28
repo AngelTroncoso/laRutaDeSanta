@@ -59,7 +59,30 @@
   color: #b6cbc8; text-transform: uppercase; font-size: 9px; letter-spacing: 1.5px;
 }
 .panel-heading b { color: #6f9690; font-weight: 600; }
-.stop-list { height: calc(100vh - 134px); overflow: auto; scrollbar-width: thin; scrollbar-color: #294d49 transparent; }
+.continent-filter {
+  min-height: 92px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  align-content: center;
+  padding: 10px 12px;
+  border-bottom: 1px solid rgba(174, 213, 207, .07);
+}
+.continent-filter button {
+  height: 27px;
+  padding: 0 8px;
+  border-radius: 14px;
+  border: 1px solid rgba(174, 213, 207, .08);
+  color: #6f948e;
+  background: rgba(106, 153, 145, .05);
+  font-size: 8px;
+}
+.continent-filter button.active {
+  color: #09201f;
+  border-color: #78c6b5;
+  background: #78c6b5;
+}
+.stop-list { height: calc(100vh - 226px); overflow: auto; scrollbar-width: thin; scrollbar-color: #294d49 transparent; }
 .stop-row {
   width: 100%; height: 54px; display: grid; grid-template-columns: 34px 1fr auto;
   align-items: center; text-align: left; padding: 0 14px;
