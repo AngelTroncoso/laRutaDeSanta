@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useState, type CSSProperties } from 'react'
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import Map, { Marker, NavigationControl, Source, Layer } from 'react-map-gl/maplibre'
+import type { MapRef } from 'react-map-gl/maplibre'
 import type { ViewState } from 'react-map-gl/maplibre'
 import { motion } from 'motion/react'
 import 'maplibre-gl/dist/maplibre-gl.css'
@@ -17,6 +18,9 @@ import {
 } from 'lucide-react'
 import countries from 'world-countries'
 import { getTimezonesForCountry } from 'countries-and-timezones'
+import { feature } from 'topojson-client'
+import worldCountries from 'world-atlas/countries-110m.json'
+import type { Topology, GeometryCollection } from 'topojson-specification'
 import './App.css'
 
 type Stop = {
@@ -42,6 +46,9 @@ const continentMap: Record<string, Stop['continent'] | null> = {
   Africa: 'África',
   Oceania: 'Oceanía',
 }
+
+const worldTopology = worldCountries as unknown as Topology<{ countries: GeometryCollection }>
+const countryBoundaries = feature(worldTopology, worldTopology.objects.countries)
 
 const utcFromLocalMidnight = (timezone: string, date: Date) => {
   const wantedYear = date.getUTCFullYear()
@@ -155,12 +162,39 @@ function App() {
     pitch: 18,
     padding: { top: 0, bottom: 0, left: 0, right: 0 },
   })
+  const mapRef = useRef<MapRef>(null)
 
   const continents: Array<'Todos' | Stop['continent']> = ['Todos', 'América', 'Europa', 'Asia', 'África', 'Oceanía']
   const filteredStops = useMemo(
     () => continent === 'Todos' ? stops : stops.filter((stop) => stop.continent === continent),
     [continent],
   )
+
+  useEffect(() => {
+    const bounds: Record<Exclude<typeof continent, 'Todos'>, [[number, number], [number, number]]> = {
+      América: [[-170, -56], [-32, 72]],
+      Europa: [[-25, 34], [45, 72]],
+      Asia: [[25, -10], [180, 78]],
+      África: [[-20, -35], [52, 38]],
+      Oceanía: [[105, -48], [180, 12]],
+    }
+
+    if (continent === 'Todos') {
+      mapRef.current?.flyTo({
+        center: [10, 18],
+        zoom: 1.35,
+        pitch: 18,
+        duration: 900,
+      })
+      return
+    }
+
+    mapRef.current?.fitBounds(bounds[continent], {
+      padding: { top: 90, bottom: 110, left: 70, right: 70 },
+      maxZoom: continent === 'Europa' ? 3.4 : 2.8,
+      duration: 900,
+    })
+  }, [continent])
 
   useEffect(() => {
     const clock = window.setInterval(() => setNow(new Date()), 1000)
@@ -193,13 +227,13 @@ function App() {
   }, [progress])
 
   const globalRoute = useMemo(() => ({
-    type: 'Feature',
+    type: 'Feature' as const,
     properties: {},
     geometry: {
-      type: 'LineString',
-      coordinates: stops.map((stop) => [stop.lon, stop.lat]),
+      type: 'LineString' as const,
+      coordinates: filteredStops.map((stop) => [stop.lon, stop.lat]),
     },
-  }), [])
+  }), [filteredStops])
 
   const activeDistance = stops[Math.min(stops.length - 1, routePosition.index)]
   const delivered = Math.round(progress * 725000)
@@ -306,6 +340,7 @@ function App() {
           </div>
 
           <Map
+            ref={mapRef}
             {...viewState}
             onMove={(event) => setViewState(event.viewState)}
             mapStyle="https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json"
@@ -314,6 +349,42 @@ function App() {
             maxZoom={8}
             attributionControl={false}
           >
+            <Source id="country-boundaries" type="geojson" data={countryBoundaries}>
+              <Layer
+                id="country-fills"
+                type="fill"
+                paint={{
+                  'fill-color': '#10282b',
+                  'fill-opacity': 0.34,
+                }}
+              />
+              <Layer
+                id="country-outline"
+                type="line"
+                paint={{
+                  'line-color': '#d6efea',
+                  'line-width': [
+                    'interpolate',
+                    ['linear'],
+                    ['zoom'],
+                    1, 0.45,
+                    4, 1,
+                    7, 1.5,
+                  ],
+                  'line-opacity': 0.68,
+                }}
+              />
+              <Layer
+                id="country-outline-glow"
+                type="line"
+                paint={{
+                  'line-color': '#76d4c4',
+                  'line-width': 2.2,
+                  'line-opacity': 0.08,
+                  'line-blur': 1.8,
+                }}
+              />
+            </Source>
             <Source id="global-route" type="geojson" data={globalRoute}>
               <Layer
                 id="route-glow"
