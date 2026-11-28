@@ -96,7 +96,8 @@
 .stop-row.active .stop-index { color: #75d2bd; }
 .stop-copy b { display: block; font-size: 12px; font-weight: 600; }
 .stop-copy small { display: block; margin-top: 2px; font-size: 9px; color: #5f7d79; }
-.stop-time { font-size: 8px; color: #668580; }
+.stop-time { text-align: right; font-size: 8px; color: #668580; }
+.stop-time small { display: block; margin-top: 2px; font-size: 7px; color: #52736e; }
 
 .map-stage { position: relative; min-height: 0; overflow: hidden; }
 .map-toolbar {
@@ -127,6 +128,8 @@
 @keyframes dash { to { stroke-dashoffset: -240; } }
 .stop-marker circle { fill: #081d1f; stroke: #70cbb8; stroke-width: 2; }
 .stop-marker.visited circle { fill: #70cbb8; }
+.stop-marker.dimmed { opacity: .26; }
+.stop-marker.selected { opacity: 1; }
 .stop-marker .marker-ring { fill: none; stroke: rgba(126, 220, 198, .45); stroke-width: 1; animation: ping 2s ease-out infinite; }
 @keyframes ping { 50% { r: 18px; opacity: .25; } }
 .santa-halo { fill: rgba(126, 220, 198, .10); stroke: rgba(126, 220, 198, .42); stroke-width: 1; }

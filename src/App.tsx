@@ -10,10 +10,12 @@ import {
   Volume2,
   VolumeX,
 } from 'lucide-react'
-import { geoMercator, geoNaturalEarth1, geoPath } from 'd3-geo'
+import { geoNaturalEarth1, geoPath } from 'd3-geo'
 import { feature } from 'topojson-client'
 import worldCountries from 'world-atlas/countries-110m.json'
 import type { Topology, GeometryCollection } from 'topojson-specification'
+import countries from 'world-countries'
+import { getTimezonesForCountry } from 'countries-and-timezones'
 import './App.css'
 
 type Stop = {
@@ -23,31 +25,87 @@ type Stop = {
   lat: number
   lon: number
   time: string
+  timezone: string
+  utcArrival: number
+  wave: string
   weather: string
   temperature: string
   gifts: string
 }
 
-const stops: Stop[] = [
-  { city: 'Auckland', country: 'Nueva Zelanda', continent: 'Oceanía', lat: -36.85, lon: 174.76, time: '12:00 AM', weather: 'Clear', temperature: '19°C', gifts: '42.8M' },
-  { city: 'Sydney', country: 'Australia', continent: 'Oceanía', lat: -33.87, lon: 151.21, time: '12:00 AM', weather: 'Clear', temperature: '24°C', gifts: '38.4M' },
-  { city: 'Tokyo', country: 'Japón', continent: 'Asia', lat: 35.68, lon: 139.69, time: '12:00 AM', weather: 'Snow', temperature: '-2°C', gifts: '51.2M' },
-  { city: 'Singapur', country: 'Singapur', continent: 'Asia', lat: 1.35, lon: 103.82, time: '12:00 AM', weather: 'Warm', temperature: '27°C', gifts: '12.6M' },
-  { city: 'Dubái', country: 'Emiratos Árabes Unidos', continent: 'Asia', lat: 25.20, lon: 55.27, time: '12:00 AM', weather: 'Clear', temperature: '18°C', gifts: '8.1M' },
-  { city: 'El Cairo', country: 'Egipto', continent: 'África', lat: 30.04, lon: 31.24, time: '12:00 AM', weather: 'Clear', temperature: '14°C', gifts: '18.7M' },
-  { city: 'París', country: 'Francia', continent: 'Europa', lat: 48.86, lon: 2.35, time: '12:00 AM', weather: 'Snow', temperature: '-1°C', gifts: '22.9M' },
-  { city: 'Londres', country: 'Reino Unido', continent: 'Europa', lat: 51.51, lon: -0.12, time: '12:00 AM', weather: 'Fog', temperature: '3°C', gifts: '24.1M' },
-  { city: 'Reykjavík', country: 'Islandia', continent: 'Europa', lat: 64.14, lon: -21.94, time: '12:00 AM', weather: 'Snow', temperature: '-6°C', gifts: '2.4M' },
-  { city: 'Anchorage', country: 'Estados Unidos', continent: 'América', lat: 61.22, lon: -149.90, time: '12:00 AM', weather: 'Snow', temperature: '-12°C', gifts: '1.8M' },
-  { city: 'Los Ángeles', country: 'Estados Unidos', continent: 'América', lat: 34.05, lon: -118.24, time: '12:00 AM', weather: 'Clear', temperature: '12°C', gifts: '28.3M' },
-  { city: 'Ciudad de México', country: 'México', continent: 'América', lat: 19.43, lon: -99.13, time: '12:00 AM', weather: 'Clear', temperature: '14°C', gifts: '18.9M' },
-  { city: 'Chicago', country: 'Estados Unidos', continent: 'América', lat: 41.88, lon: -87.63, time: '12:00 AM', weather: 'Snow', temperature: '-5°C', gifts: '24.7M' },
-  { city: 'Nueva York', country: 'Estados Unidos', continent: 'América', lat: 40.71, lon: -74.01, time: '12:00 AM', weather: 'Snow', temperature: '-4°C', gifts: '31.6M' },
-  { city: 'Bogotá', country: 'Colombia', continent: 'América', lat: 4.71, lon: -74.07, time: '12:00 AM', weather: 'Rain', temperature: '16°C', gifts: '14.2M' },
-  { city: 'Lima', country: 'Perú', continent: 'América', lat: -12.05, lon: -77.04, time: '12:00 AM', weather: 'Cloudy', temperature: '20°C', gifts: '10.4M' },
-  { city: 'Santiago', country: 'Chile', continent: 'América', lat: -33.45, lon: -70.67, time: '12:00 AM', weather: 'Clear', temperature: '21°C', gifts: '9.8M' },
-  { city: 'São Paulo', country: 'Brasil', continent: 'América', lat: -23.55, lon: -46.63, time: '12:00 AM', weather: 'Clear', temperature: '23°C', gifts: '19.1M' },
-]
+const continentMap: Record<string, Stop['continent'] | null> = {
+  Americas: 'América',
+  Europe: 'Europa',
+  Asia: 'Asia',
+  Africa: 'África',
+  Oceania: 'Oceanía',
+}
+
+const utcFromLocalMidnight = (timezone: string, date: Date) => {
+  const wantedYear = date.getUTCFullYear()
+  const wantedMonth = date.getUTCMonth()
+  const wantedDay = date.getUTCDate()
+  let guess = Date.UTC(wantedYear, wantedMonth, wantedDay, 0, 0, 0)
+
+  for (let iteration = 0; iteration < 3; iteration += 1) {
+    const parts = new Intl.DateTimeFormat('en-CA', {
+      timeZone: timezone,
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+      hourCycle: 'h23',
+    }).formatToParts(new Date(guess))
+
+    const values = Object.fromEntries(parts.map((part) => [part.type, part.value]))
+    const representedAsUtc = Date.UTC(
+      Number(values.year),
+      Number(values.month) - 1,
+      Number(values.day),
+      Number(values.hour),
+      Number(values.minute),
+      Number(values.second),
+    )
+    const wantedAsUtc = Date.UTC(wantedYear, wantedMonth, wantedDay, 0, 0, 0)
+    guess += wantedAsUtc - representedAsUtc
+  }
+
+  return guess
+}
+
+const stops: Stop[] = countries
+  .filter((country) => country.independent && country.capital.length > 0)
+  .map((country) => {
+    const continent = continentMap[country.region] ?? null
+    if (!continent) return null
+
+    const capitalName = country.capital[0]
+    const timezone: string = getTimezonesForCountry(country.cca2)?.[0]?.name
+      ?? 'UTC'
+    const lat = country.latlng[0]
+    const lon = country.latlng[1]
+    const utcArrival = utcFromLocalMidnight(timezone, new Date(Date.UTC(2026, 11, 24)))
+    const arrivalDate = new Date(utcArrival)
+
+    return {
+      city: capitalName,
+      country: country.name.common,
+      continent,
+      lat,
+      lon,
+      time: '12:00 AM',
+      timezone,
+      utcArrival,
+      wave: arrivalDate.toISOString().slice(11, 16),
+      weather: 'Christmas Eve',
+      temperature: '—',
+      gifts: `${country.area < 100000 ? '1.2' : country.area < 1000000 ? '8.4' : '21.6'}M`,
+    }
+  })
+  .filter((stop): stop is Stop => stop !== null)
+  .sort((first, second) => first.utcArrival - second.utcArrival)
 
 const worldTopology = worldCountries as unknown as Topology<{ countries: GeometryCollection }>
 const countryFeatures = feature(worldTopology, worldTopology.objects.countries)
@@ -79,21 +137,10 @@ function App() {
     return () => window.clearInterval(timer)
   }, [playing, speed])
 
-  const mapProjection = useMemo(() => {
-    if (continent === 'Todos') {
-      return geoNaturalEarth1().scale(175).translate([500, 250]).center([0, 4])
-    }
-
-    const views: Record<Stop['continent'], { center: [number, number]; scale: number }> = {
-      América: { center: [-84, 8], scale: 390 },
-      Europa: { center: [15, 50], scale: 680 },
-      Asia: { center: [95, 30], scale: 520 },
-      África: { center: [20, 2], scale: 520 },
-      Oceanía: { center: [145, -25], scale: 700 },
-    }
-    const view = views[continent]
-    return geoMercator().scale(view.scale).translate([500, 250]).center(view.center)
-  }, [continent])
+  const mapProjection = useMemo(
+    () => geoNaturalEarth1().scale(175).translate([500, 250]).center([0, 4]),
+    [],
+  )
 
   const countryPath = useMemo(
     () => geoPath(mapProjection)(countryFeatures) ?? '',
@@ -106,21 +153,21 @@ function App() {
   }
 
   const routePosition = useMemo(() => {
-    const scaled = (progress / 100) * (filteredStops.length - 1)
-    const index = Math.max(0, Math.min(filteredStops.length - 2, Math.floor(scaled)))
+    const scaled = (progress / 100) * (stops.length - 1)
+    const index = Math.max(0, Math.min(stops.length - 2, Math.floor(scaled)))
     const fraction = scaled - index
-    const from = filteredStops[index]
-    const to = filteredStops[index + 1] ?? from
+    const from = stops[index]
+    const to = stops[index + 1] ?? from
     const lat = from.lat + (to.lat - from.lat) * fraction
     const lon = from.lon + (to.lon - from.lon) * fraction
-    const currentStop = filteredStops[Math.min(filteredStops.length - 1, Math.round(scaled))]
+    const currentStop = stops[Math.min(stops.length - 1, Math.round(scaled))]
     const point = mapProjection([lon, lat])
     return {
       point: point ? { x: point[0], y: point[1] } : { x: 0, y: 0 },
       currentStop,
       index: Math.round(scaled),
     }
-  }, [progress, filteredStops, mapProjection])
+  }, [progress, mapProjection])
 
   const polyline = filteredStops
     .map((stop, index) => {
@@ -129,7 +176,7 @@ function App() {
     })
     .join(' ')
 
-  const activeDistance = filteredStops[Math.min(filteredStops.length - 1, routePosition.index)]
+  const activeDistance = stops[Math.min(stops.length - 1, routePosition.index)]
   const delivered = Math.round(progress * 725000)
   const hours = String(23 - now.getHours()).padStart(2, '0')
   const minutes = String(59 - now.getMinutes()).padStart(2, '0')
@@ -168,8 +215,7 @@ function App() {
                 className={continent === item ? 'active' : ''}
                 onClick={() => {
                   setContinent(item)
-                  setProgress(0)
-                  setPlaying(false)
+                  setPlaying(true)
                 }}
               >
                 {item}
@@ -179,16 +225,20 @@ function App() {
           <div className="stop-list">
             {filteredStops.map((stop, index) => (
               <button
-                className={`stop-row ${index === routePosition.index ? 'active' : ''} ${index < routePosition.index ? 'visited' : ''}`}
+                className={`stop-row ${stop.city === activeDistance.city ? 'active' : ''} ${stops.findIndex((item) => item.city === stop.city) < routePosition.index ? 'visited' : ''}`}
                 key={stop.city}
-                onClick={() => setProgress(filteredStops.length === 1 ? 0 : (index / (filteredStops.length - 1)) * 100)}
+                onClick={() => {
+                  const globalIndex = stops.findIndex((item) => item.city === stop.city && item.country === stop.country)
+                  setProgress((globalIndex / Math.max(1, stops.length - 1)) * 100)
+                  setPlaying(false)
+                }}
               >
                 <span className="stop-index">{index < routePosition.index ? '✓' : String(index + 1).padStart(2, '0')}</span>
                 <span className="stop-copy">
                   <b>{stop.city}</b>
                   <small>{stop.country}</small>
                 </span>
-                <span className="stop-time">{stop.time}</span>
+                <span className="stop-time">{stop.time}<small>{stop.wave} UTC</small></span>
               </button>
             ))}
           </div>
@@ -220,12 +270,19 @@ function App() {
             <path className="route-shadow" d={polyline} />
             <path className="route-line" d={polyline} />
 
-            {filteredStops.map((stop, index) => {
+            {stops.map((stop) => {
               const point = projectStop(stop)
+              const globalIndex = stops.findIndex((item) => item.city === stop.city && item.country === stop.country)
+              const isSelected = continent === 'Todos' || stop.continent === continent
+              const isVisited = globalIndex <= routePosition.index
               return (
-                <g key={stop.city} className={index <= routePosition.index ? 'stop-marker visited' : 'stop-marker'} transform={`translate(${point.x} ${point.y})`}>
+                <g
+                  key={`${stop.country}-${stop.city}`}
+                  className={`stop-marker ${isVisited ? 'visited' : ''} ${isSelected ? 'selected' : 'dimmed'}`}
+                  transform={`translate(${point.x} ${point.y})`}
+                >
                   <circle r="6" />
-                  {index === routePosition.index && <circle className="marker-ring" r="13" />}
+                  {stop.city === activeDistance.city && <circle className="marker-ring" r="13" />}
                 </g>
               )
             })}
@@ -271,7 +328,7 @@ function App() {
             <div className="location-copy">
               <small>Santa is currently in</small>
               <h2>{activeDistance.city}</h2>
-              <p>{activeDistance.country} · {activeDistance.time}</p>
+              <p>{activeDistance.country} · {activeDistance.time} · {activeDistance.timezone}</p>
             </div>
             <div className="weather">
               <Snowflake size={16} />
