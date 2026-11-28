@@ -229,25 +229,26 @@
 .progress-ring b { z-index: 1; font-size: 14px; color: #dcebe8; }
 .route-distance strong { margin-top: 7px; font-family: Georgia, serif; font-size: 20px; color: #edf7f5; }
 .country-countdown {
-  height: 148px;
+  height: 210px;
   position: relative;
-  overflow: hidden;
+  overflow: visible;
   background:
-    radial-gradient(circle at 50% 20%, rgba(126, 220, 198, .12), transparent 58px),
+    radial-gradient(circle at 50% 28%, rgba(126, 220, 198, .16), transparent 82px),
     rgba(20, 51, 50, .42);
 }
 .countdown-symbol {
-  width: 48px;
-  height: 48px;
-  margin-bottom: 5px;
+  width: 96px;
+  height: 96px;
+  margin-bottom: 8px;
   display: grid;
   place-items: center;
   border-radius: 50%;
-  border: 1px solid rgba(174, 213, 207, .11);
+  border: 1px solid rgba(174, 213, 207, .16);
   background: rgba(6, 24, 25, .72);
-  font-size: 28px;
+  font-size: 58px;
   line-height: 1;
-  filter: drop-shadow(0 7px 10px rgba(0, 0, 0, .35));
+  box-shadow: 0 12px 28px rgba(0, 0, 0, .32);
+  filter: drop-shadow(0 10px 12px rgba(0, 0, 0, .35));
 }
 .countdown-symbol img {
   width: 100%;
@@ -263,9 +264,9 @@
   color: #83aaa3;
 }
 .country-countdown > strong {
-  margin-top: 5px;
+  margin-top: 7px;
   color: #edf7f5;
-  font-size: 15px;
+  font-size: 16px;
   font-variant-numeric: tabular-nums;
 }
 .country-countdown > strong small {
