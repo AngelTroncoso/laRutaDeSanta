@@ -453,25 +453,37 @@ function App() {
               <Layer
                 id="country-fills"
                 type="fill"
-                paint={{ 'fill-color': '#10282b', 'fill-opacity': 0.34 }}
+                paint={{ 'fill-color': '#0d2e32', 'fill-opacity': 0.55 }}
               />
-              <Layer
-                id="country-outline"
-                type="line"
-                paint={{
-                  'line-color': '#d6efea',
-                  'line-width': ['interpolate', ['linear'], ['zoom'], 1, 0.9, 4, 1.6, 7, 2.4],
-                  'line-opacity': 0.92,
-                }}
-              />
+              {/* Glow exterior ancho y suave */}
               <Layer
                 id="country-outline-glow"
                 type="line"
                 paint={{
-                  'line-color': '#76d4c4',
-                  'line-width': 2.2,
-                  'line-opacity': 0.08,
-                  'line-blur': 1.8,
+                  'line-color': '#56e0c4',
+                  'line-width': ['interpolate', ['linear'], ['zoom'], 1, 4, 4, 7, 7, 10],
+                  'line-opacity': 0.18,
+                  'line-blur': 6,
+                }}
+              />
+              {/* Línea principal visible */}
+              <Layer
+                id="country-outline"
+                type="line"
+                paint={{
+                  'line-color': '#a8ede2',
+                  'line-width': ['interpolate', ['linear'], ['zoom'], 1, 1.4, 4, 2.2, 7, 3.2],
+                  'line-opacity': 1,
+                }}
+              />
+              {/* Brillo interno fino para dar profundidad */}
+              <Layer
+                id="country-outline-inner"
+                type="line"
+                paint={{
+                  'line-color': '#ffffff',
+                  'line-width': ['interpolate', ['linear'], ['zoom'], 1, 0.3, 4, 0.6, 7, 1],
+                  'line-opacity': 0.25,
                 }}
               />
             </Source>
