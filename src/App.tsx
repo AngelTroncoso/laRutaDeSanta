@@ -84,6 +84,19 @@ const utcFromLocalMidnight = (timezone: string, date: Date) => {
   return guess
 }
 
+/** Distancia en km entre dos puntos usando la fórmula de Haversine */
+const haversineKm = (lat1: number, lon1: number, lat2: number, lon2: number): number => {
+  const R = 6371
+  const dLat = ((lat2 - lat1) * Math.PI) / 180
+  const dLon = ((lon2 - lon1) * Math.PI) / 180
+  const a =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos((lat1 * Math.PI) / 180) *
+      Math.cos((lat2 * Math.PI) / 180) *
+      Math.sin(dLon / 2) ** 2
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a))
+}
+
 const countrySymbols: Record<string, string> = {
   AD: '⛪', AE: '🕌', AF: '🏔️', AG: '⛵', AL: '🦅', AM: '⛪', AO: '🦁',
   AR: '🧉', AU: '🦘', AT: '🎻', AZ: '🧿', BA: '🌉', BB: '🏏', BD: '🐅',
@@ -93,7 +106,7 @@ const countrySymbols: Record<string, string> = {
   CM: '🦍', CN: '🏮', CO: '☕', CR: '🌋', CU: '🎺', CV: '⛵', CY: '🕊️',
   CZ: '🏰', DE: '🏰', DJ: '🌊', DK: '🏰', DM: '🌺', DO: '⚾', DZ: '🏜️',
   EC: '🌋', EE: '🏰', EG: '🐪', ER: '🫒', ES: '💃', ET: '☕', FI: '🎅',
-  FJ: '🌴', FR: '🗼', GA: '🦍', GB: '👑',   GD: '🌰', GE: '🍇', GH: '🥁', FM: '🌊',
+  FJ: '🌴', FR: '🗼', GA: '🦍', GB: '👑', GD: '🌰', GE: '🍇', GH: '🥁', FM: '🌊',
   GM: '🐊', GN: '🥁', GQ: '🌴', GR: '🏛️', GT: '🌋', GW: '🌴', GY: '💧',
   HN: '🦎', HR: '🌊', HT: '🏰', HU: '🌉', ID: '🏝️', IE: '☘️', IL: '🕍',
   IN: '🪷', IQ: '🌴', IR: '🌹', IS: '❄️', IT: '🍝', JM: '🎵', JO: '🏜️',
@@ -114,6 +127,7 @@ const countrySymbols: Record<string, string> = {
   UZ: '🏜️', VA: '⛪', VC: '🌴', VE: '🎶', VN: '🐉', VU: '🌋', WS: '🌴',
   YE: '🐪', ZA: '🦁', ZM: '🦅', ZW: '🦁',
 }
+
 const stops: Stop[] = countries
   .filter((country) => country.independent && country.capital.length > 0)
   .map((country) => {
@@ -121,8 +135,7 @@ const stops: Stop[] = countries
     if (!continent) return null
 
     const capitalName = country.capital[0]
-    const timezone: string = getTimezonesForCountry(country.cca2)?.[0]?.name
-      ?? 'UTC'
+    const timezone: string = getTimezonesForCountry(country.cca2)?.[0]?.name ?? 'UTC'
     const lat = country.latlng[0]
     const lon = country.latlng[1]
     const utcArrival = utcFromLocalMidnight(timezone, new Date(Date.UTC(2026, 11, 24)))
@@ -147,6 +160,21 @@ const stops: Stop[] = countries
   .filter((stop): stop is Stop => stop !== null)
   .sort((first, second) => first.utcArrival - second.utcArrival)
 
+/** Distancia total acumulada de la ruta completa (km) */
+const totalRouteKm = stops.reduce((sum, stop, i) => {
+  if (i === 0) return sum
+  const prev = stops[i - 1]
+  return sum + haversineKm(prev.lat, prev.lon, stop.lat, stop.lon)
+}, 0)
+
+/** Distancia acumulada hasta cada parada (índice i → km recorridos) */
+const cumulativeKm: number[] = stops.reduce<number[]>((acc, stop, i) => {
+  if (i === 0) return [0]
+  const prev = stops[i - 1]
+  acc.push((acc[i - 1] ?? 0) + haversineKm(prev.lat, prev.lon, stop.lat, stop.lon))
+  return acc
+}, [])
+
 function App() {
   const [progress, setProgress] = useState(54)
   const [playing, setPlaying] = useState(true)
@@ -163,10 +191,11 @@ function App() {
     padding: { top: 0, bottom: 0, left: 0, right: 0 },
   })
   const mapRef = useRef<MapRef>(null)
+  const prevStopIndexRef = useRef(-1)
 
   const continents: Array<'Todos' | Stop['continent']> = ['Todos', 'América', 'Europa', 'Asia', 'África', 'Oceanía']
   const filteredStops = useMemo(
-    () => continent === 'Todos' ? stops : stops.filter((stop) => stop.continent === continent),
+    () => (continent === 'Todos' ? stops : stops.filter((stop) => stop.continent === continent)),
     [continent],
   )
 
@@ -180,12 +209,7 @@ function App() {
     }
 
     if (continent === 'Todos') {
-      mapRef.current?.flyTo({
-        center: [10, 18],
-        zoom: 1.35,
-        pitch: 18,
-        duration: 900,
-      })
+      mapRef.current?.flyTo({ center: [10, 18], zoom: 1.35, pitch: 18, duration: 900 })
       return
     }
 
@@ -218,13 +242,21 @@ function App() {
     const lat = from.lat + (to.lat - from.lat) * fraction
     const lon = from.lon + (to.lon - from.lon) * fraction
     const currentStop = stops[Math.min(stops.length - 1, Math.round(scaled))]
-    return {
-      longitude: lon,
-      latitude: lat,
-      currentStop,
-      index: Math.round(scaled),
-    }
+    return { longitude: lon, latitude: lat, currentStop, index: Math.round(scaled) }
   }, [progress])
+
+  /** Seguir a Santa en el mapa cuando cambia de parada durante la reproducción */
+  useEffect(() => {
+    if (!playing) return
+    if (routePosition.index === prevStopIndexRef.current) return
+    prevStopIndexRef.current = routePosition.index
+    mapRef.current?.flyTo({
+      center: [routePosition.longitude, routePosition.latitude],
+      zoom: Math.max(viewState.zoom, 2.5),
+      duration: 1200,
+      essential: true,
+    })
+  }, [routePosition.index, playing, routePosition.longitude, routePosition.latitude, viewState.zoom])
 
   const globalRoute = useMemo(() => ({
     type: 'Feature' as const,
@@ -237,6 +269,23 @@ function App() {
 
   const activeDistance = stops[Math.min(stops.length - 1, routePosition.index)]
   const delivered = Math.round(progress * 725000)
+
+  /** Distancia recorrida calculada con Haversine hasta la posición actual */
+  const distanceTravelledKm = useMemo(() => {
+    const scaled = (progress / 100) * (stops.length - 1)
+    const index = Math.min(stops.length - 2, Math.floor(scaled))
+    const fraction = scaled - index
+    const base = cumulativeKm[index] ?? 0
+    const segmentKm = haversineKm(
+      stops[index].lat,
+      stops[index].lon,
+      stops[index + 1]?.lat ?? stops[index].lat,
+      stops[index + 1]?.lon ?? stops[index].lon,
+    )
+    return Math.round(base + segmentKm * fraction)
+  }, [progress])
+
+  /** Cuenta regresiva real hasta el 25 de diciembre según la zona horaria de la parada activa */
   const christmasCountdown = useMemo(() => {
     const year = now.getUTCFullYear()
     let target = utcFromLocalMidnight(
@@ -256,17 +305,47 @@ function App() {
     const hours = Math.floor((totalSeconds % 86400) / 3600)
     const minutes = Math.floor((totalSeconds % 3600) / 60)
     const seconds = totalSeconds % 60
-    return {
-      days,
-      hours,
-      minutes,
-      seconds,
-      targetYear: new Date(target).getUTCFullYear(),
-    }
+    return { days, hours, minutes, seconds, targetYear: new Date(target).getUTCFullYear() }
   }, [now, activeDistance.timezone])
-  const hours = String(23 - now.getHours()).padStart(2, '0')
-  const minutes = String(59 - now.getMinutes()).padStart(2, '0')
-  const seconds = String(59 - now.getSeconds()).padStart(2, '0')
+
+  /** Cuenta regresiva real hasta Navidad en hora UTC para la topbar */
+  const topbarCountdown = useMemo(() => {
+    const year = now.getUTCFullYear()
+    const nextXmas = new Date(Date.UTC(year, 11, 25, 0, 0, 0))
+    const target = nextXmas.getTime() <= now.getTime()
+      ? new Date(Date.UTC(year + 1, 11, 25, 0, 0, 0)).getTime()
+      : nextXmas.getTime()
+    const remaining = Math.max(0, target - now.getTime())
+    const totalSeconds = Math.floor(remaining / 1000)
+    const days = Math.floor(totalSeconds / 86400)
+    const hours = Math.floor((totalSeconds % 86400) / 3600)
+    const minutes = Math.floor((totalSeconds % 3600) / 60)
+    const seconds = totalSeconds % 60
+    return { days, hours, minutes, seconds }
+  }, [now])
+
+  /** Ir a la parada anterior dentro de las paradas filtradas */
+  const goToPrevStop = () => {
+    const currentGlobal = routePosition.index
+    // Busca la parada filtrada inmediatamente anterior al índice global actual
+    const candidates = filteredStops
+      .map((s) => stops.findIndex((g) => g.city === s.city && g.country === s.country))
+      .filter((idx) => idx < currentGlobal)
+    const targetIdx = candidates.length > 0 ? Math.max(...candidates) : 0
+    setProgress((targetIdx / Math.max(1, stops.length - 1)) * 100)
+    setPlaying(false)
+  }
+
+  /** Ir a la siguiente parada dentro de las paradas filtradas */
+  const goToNextStop = () => {
+    const currentGlobal = routePosition.index
+    const candidates = filteredStops
+      .map((s) => stops.findIndex((g) => g.city === s.city && g.country === s.country))
+      .filter((idx) => idx > currentGlobal)
+    const targetIdx = candidates.length > 0 ? Math.min(...candidates) : stops.length - 1
+    setProgress((targetIdx / Math.max(1, stops.length - 1)) * 100)
+    setPlaying(false)
+  }
 
   return (
     <main className="app-shell">
@@ -281,12 +360,23 @@ function App() {
             </span>
           </div>
         </div>
+
+        {/* Cuenta regresiva real hasta el 25 de diciembre en UTC */}
         <div className="countdown" aria-label="Countdown until Christmas">
-          <span>NORTH POLE</span>
-          <strong>{hours}:{minutes}:{seconds}</strong>
+          <span>HASTA NAVIDAD</span>
+          <strong>
+            {topbarCountdown.days > 0
+              ? `${topbarCountdown.days}d ${String(topbarCountdown.hours).padStart(2, '0')}h`
+              : `${String(topbarCountdown.hours).padStart(2, '0')}:${String(topbarCountdown.minutes).padStart(2, '0')}:${String(topbarCountdown.seconds).padStart(2, '0')}`}
+          </strong>
           <small>UTC {now.toISOString().slice(11, 19)}</small>
         </div>
-        <button className="icon-button" onClick={() => setMuted((value) => !value)} aria-label={muted ? 'Activar sonido' : 'Silenciar'}>
+
+        <button
+          className="icon-button"
+          onClick={() => setMuted((value) => !value)}
+          aria-label={muted ? 'Activar sonido' : 'Silenciar'}
+        >
           {muted ? <VolumeX size={18} /> : <Volume2 size={18} />}
         </button>
       </header>
@@ -317,17 +407,24 @@ function App() {
                 className={`stop-row ${stop.city === activeDistance.city ? 'active' : ''} ${stops.findIndex((item) => item.city === stop.city) < routePosition.index ? 'visited' : ''}`}
                 key={stop.city}
                 onClick={() => {
-                  const globalIndex = stops.findIndex((item) => item.city === stop.city && item.country === stop.country)
+                  const globalIndex = stops.findIndex(
+                    (item) => item.city === stop.city && item.country === stop.country,
+                  )
                   setProgress((globalIndex / Math.max(1, stops.length - 1)) * 100)
                   setPlaying(false)
                 }}
               >
-                <span className="stop-index">{index < routePosition.index ? '✓' : String(index + 1).padStart(2, '0')}</span>
+                <span className="stop-index">
+                  {index < routePosition.index ? '✓' : String(index + 1).padStart(2, '0')}
+                </span>
                 <span className="stop-copy">
                   <b>{stop.city}</b>
                   <small>{stop.country}</small>
                 </span>
-                <span className="stop-time">{stop.time}<small>{stop.wave} UTC</small></span>
+                <span className="stop-time">
+                  {stop.time}
+                  <small>{stop.wave} UTC</small>
+                </span>
               </button>
             ))}
           </div>
@@ -356,24 +453,14 @@ function App() {
               <Layer
                 id="country-fills"
                 type="fill"
-                paint={{
-                  'fill-color': '#10282b',
-                  'fill-opacity': 0.34,
-                }}
+                paint={{ 'fill-color': '#10282b', 'fill-opacity': 0.34 }}
               />
               <Layer
                 id="country-outline"
                 type="line"
                 paint={{
                   'line-color': '#d6efea',
-                  'line-width': [
-                    'interpolate',
-                    ['linear'],
-                    ['zoom'],
-                    1, 0.9,
-                    4, 1.6,
-                    7, 2.4,
-                  ],
+                  'line-width': ['interpolate', ['linear'], ['zoom'], 1, 0.9, 4, 1.6, 7, 2.4],
                   'line-opacity': 0.92,
                 }}
               />
@@ -397,12 +484,19 @@ function App() {
               <Layer
                 id="route-line"
                 type="line"
-                paint={{ 'line-color': '#96eee0', 'line-width': 1.5, 'line-opacity': 0.9, 'line-dasharray': [2, 2] }}
+                paint={{
+                  'line-color': '#96eee0',
+                  'line-width': 1.5,
+                  'line-opacity': 0.9,
+                  'line-dasharray': [2, 2],
+                }}
               />
             </Source>
 
             {stops.map((stop) => {
-              const globalIndex = stops.findIndex((item) => item.city === stop.city && item.country === stop.country)
+              const globalIndex = stops.findIndex(
+                (item) => item.city === stop.city && item.country === stop.country,
+              )
               const isSelected = continent === 'Todos' || stop.continent === continent
               const isVisited = globalIndex <= routePosition.index
               return (
@@ -448,10 +542,11 @@ function App() {
             <NavigationControl position="bottom-right" showCompass={false} />
           </Map>
 
+          {/* Tarjeta de ubicación — incluye continente */}
           <article className="location-card">
             <div className="location-icon"><MapPin size={18} /></div>
             <div className="location-copy">
-              <small>Santa is currently in</small>
+              <small>Santa is currently in · {activeDistance.continent}</small>
               <h2>{activeDistance.city}</h2>
               <p>{activeDistance.country} · {activeDistance.time} · {activeDistance.timezone}</p>
             </div>
@@ -465,18 +560,36 @@ function App() {
           </article>
 
           <div className="journey-controls">
-            <button className="round-control" onClick={() => setProgress((value) => Math.max(0, value - 5))} aria-label="Parada anterior">
+            <button
+              className="round-control"
+              onClick={goToPrevStop}
+              aria-label="Parada anterior"
+            >
               <ChevronLeft size={20} />
             </button>
-            <button className="play-control" onClick={() => setPlaying((value) => !value)} aria-label={playing ? 'Pausar recorrido' : 'Reanudar recorrido'}>
+            <button
+              className="play-control"
+              onClick={() => setPlaying((value) => !value)}
+              aria-label={playing ? 'Pausar recorrido' : 'Reanudar recorrido'}
+            >
               {playing ? <Pause size={20} fill="currentColor" /> : <Play size={20} fill="currentColor" />}
             </button>
-            <button className="round-control" onClick={() => setProgress((value) => Math.min(100, value + 5))} aria-label="Siguiente parada">
+            <button
+              className="round-control"
+              onClick={goToNextStop}
+              aria-label="Siguiente parada"
+            >
               <ChevronRight size={20} />
             </button>
             <div className="speed-control">
               {[1, 2, 4].map((value) => (
-                <button key={value} className={speed === value ? 'active' : ''} onClick={() => setSpeed(value)}>{value}×</button>
+                <button
+                  key={value}
+                  className={speed === value ? 'active' : ''}
+                  onClick={() => setSpeed(value)}
+                >
+                  {value}×
+                </button>
               ))}
             </div>
           </div>
@@ -491,15 +604,21 @@ function App() {
           </div>
           <div className="stat-card">
             <span>Journey progress</span>
-            <div className="progress-ring" style={{ '--progress': `${progress * 3.6}deg` } as CSSProperties}>
+            <div
+              className="progress-ring"
+              style={{ '--progress': `${progress * 3.6}deg` } as CSSProperties}
+            >
               <b>{Math.round(progress)}%</b>
             </div>
           </div>
+
+          {/* Distancia calculada con Haversine */}
           <div className="stat-card route-distance">
             <span>Route distance</span>
-            <strong>{Math.round(progress * 485).toLocaleString()}</strong>
-            <small>of 48,500 km</small>
+            <strong>{distanceTravelledKm.toLocaleString()}</strong>
+            <small>of {Math.round(totalRouteKm).toLocaleString()} km</small>
           </div>
+
           <motion.div
             className="stat-card country-countdown"
             key={activeDistance.countryCode}
