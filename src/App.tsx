@@ -527,15 +527,21 @@ function App() {
                     }}
                     aria-label={`${stop.city}, ${stop.country}`}
                   >
-                    <span className="flag-shell">
-                      <img
-                        src={`/flags/${stop.countryCode}.svg`}
-                        alt=""
-                        className="country-flag"
-                        loading="lazy"
-                        draggable={false}
-                      />
-                    </span>
+                    {countrySymbols[stop.countryCode] ? (
+                      <span className="marker-symbol" aria-hidden="true">
+                        {countrySymbols[stop.countryCode]}
+                      </span>
+                    ) : (
+                      <span className="flag-shell">
+                        <img
+                          src={`/flags/${stop.countryCode}.svg`}
+                          alt=""
+                          className="country-flag"
+                          loading="lazy"
+                          draggable={false}
+                        />
+                      </span>
+                    )}
                   </button>
                 </Marker>
               )
