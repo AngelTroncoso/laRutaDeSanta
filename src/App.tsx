@@ -22,6 +22,7 @@ import { getTimezonesForCountry } from 'countries-and-timezones'
 import { feature } from 'topojson-client'
 import worldCountries from 'world-atlas/countries-110m.json'
 import type { Topology, GeometryCollection } from 'topojson-specification'
+import type * as GeoJSON from 'geojson'
 import './App.css'
 
 type Stop = {
@@ -193,6 +194,53 @@ function App() {
   })
   const mapRef = useRef<MapRef>(null)
   const prevStopIndexRef = useRef(-1)
+  const bordersAddedRef = useRef(false)
+
+  /** Agrega las capas de contorno directamente al mapa una vez que el estilo cargó */
+  const handleMapLoad = () => {
+    const map = mapRef.current?.getMap()
+    if (!map || bordersAddedRef.current) return
+    bordersAddedRef.current = true
+
+    // Fuente GeoJSON con los límites de países
+    map.addSource('country-borders-src', {
+      type: 'geojson',
+      data: countryBoundaries as GeoJSON.FeatureCollection,
+    })
+
+    // Relleno de tierra — debajo de todo lo demás
+    map.addLayer({
+      id: 'cb-fill',
+      type: 'fill',
+      source: 'country-borders-src',
+      paint: { 'fill-color': '#1a4a52', 'fill-opacity': 0.78 },
+    }, map.getStyle().layers?.[1]?.id) // justo encima del background
+
+    // Glow blanco difuso
+    map.addLayer({
+      id: 'cb-glow',
+      type: 'line',
+      source: 'country-borders-src',
+      paint: {
+        'line-color': '#ffffff',
+        'line-width': ['interpolate', ['linear'], ['zoom'], 1, 4, 5, 8, 8, 14],
+        'line-opacity': 0.14,
+        'line-blur': 5,
+      },
+    })
+
+    // Línea blanca sólida — siempre visible
+    map.addLayer({
+      id: 'cb-line',
+      type: 'line',
+      source: 'country-borders-src',
+      paint: {
+        'line-color': '#ffffff',
+        'line-width': ['interpolate', ['linear'], ['zoom'], 1, 1.4, 4, 2.0, 7, 3.0],
+        'line-opacity': 0.75,
+      },
+    })
+  }
 
   // País fijado — default Chile (CL)
   const [pinnedCode, setPinnedCode] = useState('CL')
@@ -232,12 +280,24 @@ function App() {
       return
     }
 
-    mapRef.current?.fitBounds(bounds[continent], {
-      padding: { top: 90, bottom: 110, left: 70, right: 70 },
-      maxZoom: continent === 'Europa' ? 3.4 : 2.8,
-      duration: 900,
-    })
-  }, [continent])
+    // Al filtrar por continente, si Santa no está en ese continente,
+    // centramos el mapa en la región pero NO movemos a Santa — él sigue su ruta global.
+    // Si Santa SÍ está en el continente, lo incluimos en el encuadre.
+    const santaInContinent = activeDistance.continent === continent
+    if (santaInContinent) {
+      mapRef.current?.flyTo({
+        center: [routePosition.longitude, routePosition.latitude],
+        zoom: 3,
+        duration: 900,
+      })
+    } else {
+      mapRef.current?.fitBounds(bounds[continent], {
+        padding: { top: 90, bottom: 110, left: 70, right: 70 },
+        maxZoom: continent === 'Europa' ? 3.4 : 2.8,
+        duration: 900,
+      })
+    }
+  }, [continent, activeDistance.continent, routePosition.longitude, routePosition.latitude])
 
   useEffect(() => {
     const clock = window.setInterval(() => setNow(new Date()), 1000)
@@ -479,42 +539,13 @@ function App() {
             ref={mapRef}
             {...viewState}
             onMove={(event) => setViewState(event.viewState)}
+            onLoad={handleMapLoad}
             mapStyle="https://basemaps.cartocdn.com/gl/dark-matter-nolabels-gl-style/style.json"
             style={{ width: '100%', height: '100%' }}
             minZoom={1}
             maxZoom={8}
             attributionControl={false}
           >
-            <Source id="country-boundaries" type="geojson" data={countryBoundaries}>
-              {/* Relleno debajo del agua pero visible sobre el fondo negro */}
-              <Layer
-                id="country-fills"
-                type="fill"
-                beforeId="waterway"
-                paint={{ 'fill-color': '#1e5c64', 'fill-opacity': 0.85 }}
-              />
-              {/* Glow turquesa — encima de todo */}
-              <Layer
-                id="country-outline-glow"
-                type="line"
-                paint={{
-                  'line-color': '#ffffff',
-                  'line-width': ['interpolate', ['linear'], ['zoom'], 1, 5, 4, 8, 7, 12],
-                  'line-opacity': 0.12,
-                  'line-blur': 4,
-                }}
-              />
-              {/* Línea sólida principal blanca — siempre encima */}
-              <Layer
-                id="country-outline"
-                type="line"
-                paint={{
-                  'line-color': '#ffffff',
-                  'line-width': ['interpolate', ['linear'], ['zoom'], 1, 1.6, 4, 2.2, 7, 3.2],
-                  'line-opacity': 0.72,
-                }}
-              />
-            </Source>
             <Source id="global-route" type="geojson" data={globalRoute}>
               <Layer
                 id="route-glow"
