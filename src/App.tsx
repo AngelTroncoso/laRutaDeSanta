@@ -181,7 +181,6 @@ function App() {
   const [speed, setSpeed] = useState(1)
   const [muted, setMuted] = useState(false)
   const [now, setNow] = useState(() => new Date())
-  const [continent, setContinent] = useState<'Todos' | Stop['continent']>('Todos')
   const [viewState, setViewState] = useState<ViewState>({
     longitude: 10,
     latitude: 18,
@@ -192,33 +191,6 @@ function App() {
   })
   const mapRef = useRef<MapRef>(null)
   const prevStopIndexRef = useRef(-1)
-
-  const continents: Array<'Todos' | Stop['continent']> = ['Todos', 'América', 'Europa', 'Asia', 'África', 'Oceanía']
-  const filteredStops = useMemo(
-    () => (continent === 'Todos' ? stops : stops.filter((stop) => stop.continent === continent)),
-    [continent],
-  )
-
-  useEffect(() => {
-    const bounds: Record<Exclude<typeof continent, 'Todos'>, [[number, number], [number, number]]> = {
-      América: [[-170, -56], [-32, 72]],
-      Europa: [[-25, 34], [45, 72]],
-      Asia: [[25, -10], [180, 78]],
-      África: [[-20, -35], [52, 38]],
-      Oceanía: [[105, -48], [180, 12]],
-    }
-
-    if (continent === 'Todos') {
-      mapRef.current?.flyTo({ center: [10, 18], zoom: 1.35, pitch: 18, duration: 900 })
-      return
-    }
-
-    mapRef.current?.fitBounds(bounds[continent], {
-      padding: { top: 90, bottom: 110, left: 70, right: 70 },
-      maxZoom: continent === 'Europa' ? 3.4 : 2.8,
-      duration: 900,
-    })
-  }, [continent])
 
   useEffect(() => {
     const clock = window.setInterval(() => setNow(new Date()), 1000)
@@ -263,9 +235,9 @@ function App() {
     properties: {},
     geometry: {
       type: 'LineString' as const,
-      coordinates: filteredStops.map((stop) => [stop.lon, stop.lat]),
+      coordinates: stops.map((stop) => [stop.lon, stop.lat]),
     },
-  }), [filteredStops])
+  }), [])
 
   const activeDistance = stops[Math.min(stops.length - 1, routePosition.index)]
   const delivered = Math.round(progress * 725000)
@@ -324,25 +296,16 @@ function App() {
     return { days, hours, minutes, seconds }
   }, [now])
 
-  /** Ir a la parada anterior dentro de las paradas filtradas */
+  /** Ir a la parada anterior */
   const goToPrevStop = () => {
-    const currentGlobal = routePosition.index
-    // Busca la parada filtrada inmediatamente anterior al índice global actual
-    const candidates = filteredStops
-      .map((s) => stops.findIndex((g) => g.city === s.city && g.country === s.country))
-      .filter((idx) => idx < currentGlobal)
-    const targetIdx = candidates.length > 0 ? Math.max(...candidates) : 0
+    const targetIdx = Math.max(0, routePosition.index - 1)
     setProgress((targetIdx / Math.max(1, stops.length - 1)) * 100)
     setPlaying(false)
   }
 
-  /** Ir a la siguiente parada dentro de las paradas filtradas */
+  /** Ir a la siguiente parada */
   const goToNextStop = () => {
-    const currentGlobal = routePosition.index
-    const candidates = filteredStops
-      .map((s) => stops.findIndex((g) => g.city === s.city && g.country === s.country))
-      .filter((idx) => idx > currentGlobal)
-    const targetIdx = candidates.length > 0 ? Math.min(...candidates) : stops.length - 1
+    const targetIdx = Math.min(stops.length - 1, routePosition.index + 1)
     setProgress((targetIdx / Math.max(1, stops.length - 1)) * 100)
     setPlaying(false)
   }
@@ -385,32 +348,15 @@ function App() {
         <aside className="route-panel">
           <div className="panel-heading">
             <span>Ruta de esta noche</span>
-            <b>{filteredStops.length} paradas</b>
-          </div>
-          <div className="continent-filter" aria-label="Filtrar por continente">
-            {continents.map((item) => (
-              <button
-                key={item}
-                className={continent === item ? 'active' : ''}
-                onClick={() => {
-                  setContinent(item)
-                  setPlaying(true)
-                }}
-              >
-                {item}
-              </button>
-            ))}
+            <b>{stops.length} paradas</b>
           </div>
           <div className="stop-list">
-            {filteredStops.map((stop, index) => (
+            {stops.map((stop, index) => (
               <button
-                className={`stop-row ${stop.city === activeDistance.city ? 'active' : ''} ${stops.findIndex((item) => item.city === stop.city) < routePosition.index ? 'visited' : ''}`}
-                key={stop.city}
+                className={`stop-row ${stop.city === activeDistance.city ? 'active' : ''} ${index < routePosition.index ? 'visited' : ''}`}
+                key={`${stop.countryCode}-${stop.city}`}
                 onClick={() => {
-                  const globalIndex = stops.findIndex(
-                    (item) => item.city === stop.city && item.country === stop.country,
-                  )
-                  setProgress((globalIndex / Math.max(1, stops.length - 1)) * 100)
+                  setProgress((index / Math.max(1, stops.length - 1)) * 100)
                   setPlaying(false)
                 }}
               >
@@ -493,11 +439,7 @@ function App() {
               />
             </Source>
 
-            {stops.map((stop) => {
-              const globalIndex = stops.findIndex(
-                (item) => item.city === stop.city && item.country === stop.country,
-              )
-              const isSelected = continent === 'Todos' || stop.continent === continent
+            {stops.map((stop, globalIndex) => {
               const isVisited = globalIndex <= routePosition.index
               return (
                 <Marker
@@ -507,7 +449,7 @@ function App() {
                   anchor="center"
                 >
                   <button
-                    className={`map-stop ${isVisited ? 'visited' : ''} ${isSelected ? 'selected' : 'dimmed'} ${stop.city === activeDistance.city ? 'active' : ''}`}
+                    className={`map-stop ${isVisited ? 'visited' : ''} selected ${stop.city === activeDistance.city ? 'active' : ''}`}
                     onClick={(event) => {
                       event.stopPropagation()
                       setProgress((globalIndex / Math.max(1, stops.length - 1)) * 100)
