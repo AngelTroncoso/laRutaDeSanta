@@ -443,47 +443,38 @@ function App() {
             ref={mapRef}
             {...viewState}
             onMove={(event) => setViewState(event.viewState)}
-            mapStyle="https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json"
+            mapStyle="https://basemaps.cartocdn.com/gl/dark-matter-nolabels-gl-style/style.json"
             style={{ width: '100%', height: '100%' }}
             minZoom={1}
             maxZoom={8}
             attributionControl={false}
           >
             <Source id="country-boundaries" type="geojson" data={countryBoundaries}>
+              {/* Relleno de países con color visible sobre el fondo oscuro */}
               <Layer
                 id="country-fills"
                 type="fill"
-                paint={{ 'fill-color': '#0d2e32', 'fill-opacity': 0.55 }}
+                paint={{ 'fill-color': '#1a4a4f', 'fill-opacity': 0.72 }}
               />
-              {/* Glow exterior ancho y suave */}
+              {/* Glow exterior turquesa */}
               <Layer
                 id="country-outline-glow"
                 type="line"
                 paint={{
-                  'line-color': '#56e0c4',
-                  'line-width': ['interpolate', ['linear'], ['zoom'], 1, 4, 4, 7, 7, 10],
-                  'line-opacity': 0.18,
-                  'line-blur': 6,
+                  'line-color': '#4de8c8',
+                  'line-width': ['interpolate', ['linear'], ['zoom'], 1, 5, 4, 9, 7, 12],
+                  'line-opacity': 0.22,
+                  'line-blur': 5,
                 }}
               />
-              {/* Línea principal visible */}
+              {/* Línea principal blanca-turquesa, siempre visible */}
               <Layer
                 id="country-outline"
                 type="line"
                 paint={{
-                  'line-color': '#a8ede2',
-                  'line-width': ['interpolate', ['linear'], ['zoom'], 1, 1.4, 4, 2.2, 7, 3.2],
+                  'line-color': '#c8f5ed',
+                  'line-width': ['interpolate', ['linear'], ['zoom'], 1, 1.6, 4, 2.4, 7, 3.5],
                   'line-opacity': 1,
-                }}
-              />
-              {/* Brillo interno fino para dar profundidad */}
-              <Layer
-                id="country-outline-inner"
-                type="line"
-                paint={{
-                  'line-color': '#ffffff',
-                  'line-width': ['interpolate', ['linear'], ['zoom'], 1, 0.3, 4, 0.6, 7, 1],
-                  'line-opacity': 0.25,
                 }}
               />
             </Source>
@@ -527,21 +518,15 @@ function App() {
                     }}
                     aria-label={`${stop.city}, ${stop.country}`}
                   >
-                    {countrySymbols[stop.countryCode] ? (
-                      <span className="marker-symbol" aria-hidden="true">
-                        {countrySymbols[stop.countryCode]}
-                      </span>
-                    ) : (
-                      <span className="flag-shell">
-                        <img
-                          src={`/flags/${stop.countryCode}.svg`}
-                          alt=""
-                          className="country-flag"
-                          loading="lazy"
-                          draggable={false}
-                        />
-                      </span>
-                    )}
+                    <span className="flag-shell">
+                      <img
+                        src={`/flags/${stop.countryCode}.svg`}
+                        alt=""
+                        className="country-flag"
+                        loading="lazy"
+                        draggable={false}
+                      />
+                    </span>
                   </button>
                 </Marker>
               )

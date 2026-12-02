@@ -128,36 +128,16 @@
 .maplibregl-ctrl-group button { border-bottom-color: rgba(174, 213, 207, .1) !important; }
 .maplibregl-ctrl-group button span { filter: invert(.85); }
 .map-stop {
-  width: 42px; height: 42px; padding: 0;
-  border: 1.5px solid rgba(173, 238, 224, .65);
-  border-radius: 50%;
-  background: rgba(9, 36, 38, .82);
-  box-shadow: 0 3px 14px rgba(0, 0, 0, .55), 0 0 0 3px rgba(105, 210, 191, .10);
-  display: grid; place-items: center;
-  transition: opacity .25s, transform .25s, background .25s, box-shadow .25s;
+  width: 30px; height: 30px; padding: 3px; border: 1px solid rgba(173, 238, 224, .72);
+  border-radius: 50%; background: #092426; box-shadow: 0 3px 12px rgba(0, 0, 0, .48), 0 0 0 3px rgba(105, 210, 191, .08);
+  transition: opacity .25s, transform .25s, background .25s;
 }
-.map-stop .flag-shell { display: block; width: 32px; height: 32px; overflow: hidden; border-radius: 50%; background: #fff; }
+.map-stop .flag-shell { display: block; width: 100%; height: 100%; overflow: hidden; border-radius: 50%; background: #fff; }
 .map-stop .country-flag { width: 100%; height: 100%; display: block; object-fit: cover; }
-.map-stop .marker-symbol {
-  font-size: 22px;
-  line-height: 1;
-  display: grid;
-  place-items: center;
-  width: 100%;
-  height: 100%;
-  filter: drop-shadow(0 1px 3px rgba(0,0,0,.7));
-}
-.map-stop.dimmed { opacity: .18; }
+.map-stop.dimmed { opacity: .22; }
 .map-stop.selected { opacity: 1; }
-.map-stop.visited { border-color: #70cbb8; background: rgba(9, 36, 38, .70); }
-.map-stop.active {
-  width: 54px; height: 54px;
-  border-width: 2px; border-color: #96ffe8;
-  background: rgba(18, 60, 55, .92);
-  transform: scale(1.1);
-  box-shadow: 0 0 0 8px rgba(105, 210, 191, .14), 0 0 28px rgba(105, 210, 191, .60);
-}
-.map-stop.active .marker-symbol { font-size: 28px; }
+.map-stop.visited { border-color: #70cbb8; }
+.map-stop.active { width: 40px; height: 40px; border-width: 2px; background: #d7fff5; transform: scale(1.12); box-shadow: 0 0 0 7px rgba(105, 210, 191, .12), 0 0 24px rgba(105, 210, 191, .55); }
 .santa-marker {
   width: 118px;
   height: 74px;
