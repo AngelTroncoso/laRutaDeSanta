@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import Map, { Marker, NavigationControl, Source, Layer } from 'react-map-gl/maplibre'
 import type { MapRef } from 'react-map-gl/maplibre'
 import type { ViewState } from 'react-map-gl/maplibre'
-import { motion } from 'motion/react'
+import { motion, AnimatePresence } from 'motion/react'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import {
   ChevronLeft,
@@ -11,6 +11,7 @@ import {
   Gift,
   MapPin,
   Pause,
+  Pin,
   Play,
   Snowflake,
   Volume2,
@@ -193,6 +194,24 @@ function App() {
   const mapRef = useRef<MapRef>(null)
   const prevStopIndexRef = useRef(-1)
 
+  // País fijado — default Chile (CL)
+  const [pinnedCode, setPinnedCode] = useState('CL')
+  const [pinSearch, setPinSearch] = useState('')
+  const [pinOpen, setPinOpen] = useState(false)
+
+  const pinnedStop = useMemo(
+    () => stops.find((s) => s.countryCode === pinnedCode) ?? stops[0],
+    [pinnedCode],
+  )
+
+  const pinResults = useMemo(() => {
+    if (!pinSearch.trim()) return []
+    const q = pinSearch.toLowerCase()
+    return stops
+      .filter((s) => s.country.toLowerCase().includes(q) || s.city.toLowerCase().includes(q))
+      .slice(0, 8)
+  }, [pinSearch])
+
   const continents: Array<'Todos' | Stop['continent']> = ['Todos', 'América', 'Europa', 'Asia', 'África', 'Oceanía']
   const filteredStops = useMemo(
     () => (continent === 'Todos' ? stops : stops.filter((stop) => stop.continent === continent)),
@@ -324,7 +343,24 @@ function App() {
     return { days, hours, minutes, seconds }
   }, [now])
 
-  /** Ir a la parada anterior dentro de las paradas filtradas */
+  /** Cuenta regresiva hasta que Santa llega al país fijado */
+  const pinnedArrivalCountdown = useMemo(() => {
+    const remaining = Math.max(0, pinnedStop.utcArrival - now.getTime())
+    const totalSeconds = Math.floor(remaining / 1000)
+    const days = Math.floor(totalSeconds / 86400)
+    const hours = Math.floor((totalSeconds % 86400) / 3600)
+    const minutes = Math.floor((totalSeconds % 3600) / 60)
+    const seconds = totalSeconds % 60
+    return { days, hours, minutes, seconds, arrived: remaining === 0 }
+  }, [now, pinnedStop])
+
+  /** Paradas que faltan hasta llegar al país fijado */
+  const pinnedStopIndex = useMemo(
+    () => stops.findIndex((s) => s.countryCode === pinnedCode),
+    [pinnedCode],
+  )
+  const stopsUntilPinned = Math.max(0, pinnedStopIndex - routePosition.index)
+
   const goToPrevStop = () => {
     const currentGlobal = routePosition.index
     // Busca la parada filtrada inmediatamente anterior al índice global actual
@@ -462,20 +498,20 @@ function App() {
                 id="country-outline-glow"
                 type="line"
                 paint={{
-                  'line-color': '#40dfc0',
-                  'line-width': ['interpolate', ['linear'], ['zoom'], 1, 6, 4, 10, 7, 14],
-                  'line-opacity': 0.28,
+                  'line-color': '#ffffff',
+                  'line-width': ['interpolate', ['linear'], ['zoom'], 1, 5, 4, 8, 7, 12],
+                  'line-opacity': 0.12,
                   'line-blur': 4,
                 }}
               />
-              {/* Línea sólida principal — siempre encima */}
+              {/* Línea sólida principal blanca — siempre encima */}
               <Layer
                 id="country-outline"
                 type="line"
                 paint={{
-                  'line-color': '#d4f5ee',
-                  'line-width': ['interpolate', ['linear'], ['zoom'], 1, 1.8, 4, 2.6, 7, 4],
-                  'line-opacity': 1,
+                  'line-color': '#ffffff',
+                  'line-width': ['interpolate', ['linear'], ['zoom'], 1, 1.6, 4, 2.2, 7, 3.2],
+                  'line-opacity': 0.72,
                 }}
               />
             </Source>
@@ -621,6 +657,88 @@ function App() {
             <span>Route distance</span>
             <strong>{distanceTravelledKm.toLocaleString()}</strong>
             <small>of {Math.round(totalRouteKm).toLocaleString()} km</small>
+          </div>
+
+          {/* ── País fijado ── */}
+          <div className="stat-card pinned-country">
+            <div className="pinned-header">
+              <Pin size={11} />
+              <span>Mi país</span>
+              <button
+                className="pin-change-btn"
+                onClick={() => { setPinOpen((v) => !v); setPinSearch('') }}
+                aria-label="Cambiar país fijado"
+              >
+                cambiar
+              </button>
+            </div>
+
+            <AnimatePresence>
+              {pinOpen && (
+                <motion.div
+                  className="pin-search-box"
+                  initial={{ opacity: 0, y: -6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -6 }}
+                  transition={{ duration: 0.18 }}
+                >
+                  <input
+                    autoFocus
+                    type="text"
+                    placeholder="Buscar país…"
+                    value={pinSearch}
+                    onChange={(e) => setPinSearch(e.target.value)}
+                    className="pin-input"
+                  />
+                  {pinResults.length > 0 && (
+                    <ul className="pin-results">
+                      {pinResults.map((s) => (
+                        <li key={s.countryCode}>
+                          <button
+                            onClick={() => {
+                              setPinnedCode(s.countryCode)
+                              setPinOpen(false)
+                              setPinSearch('')
+                            }}
+                          >
+                            <img src={`/flags/${s.countryCode}.svg`} alt="" width={16} height={12} />
+                            <span>{s.country}</span>
+                            <small>{s.city}</small>
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </motion.div>
+              )}
+            </AnimatePresence>
+
+            <div className="pinned-flag">
+              <img src={`/flags/${pinnedStop.countryCode}.svg`} alt={pinnedStop.country} />
+            </div>
+            <strong className="pinned-name">{pinnedStop.country}</strong>
+            <p className="pinned-city">{pinnedStop.city}</p>
+
+            {pinnedArrivalCountdown.arrived ? (
+              <p className="pinned-arrived">🎅 ¡Santa ya llegó!</p>
+            ) : (
+              <>
+                <p className="pinned-label">Santa llega en</p>
+                <div className="pinned-time">
+                  {pinnedArrivalCountdown.days > 0 && (
+                    <span>{pinnedArrivalCountdown.days}<small>d</small></span>
+                  )}
+                  <span>{String(pinnedArrivalCountdown.hours).padStart(2, '0')}<small>h</small></span>
+                  <span>{String(pinnedArrivalCountdown.minutes).padStart(2, '0')}<small>m</small></span>
+                  <span>{String(pinnedArrivalCountdown.seconds).padStart(2, '0')}<small>s</small></span>
+                </div>
+                <p className="pinned-stops">
+                  {stopsUntilPinned > 0
+                    ? `${stopsUntilPinned} parada${stopsUntilPinned !== 1 ? 's' : ''} antes`
+                    : 'Próxima parada'}
+                </p>
+              </>
+            )}
           </div>
 
           <motion.div
