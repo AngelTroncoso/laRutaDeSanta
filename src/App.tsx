@@ -450,30 +450,31 @@ function App() {
             attributionControl={false}
           >
             <Source id="country-boundaries" type="geojson" data={countryBoundaries}>
-              {/* Relleno de países con color visible sobre el fondo oscuro */}
+              {/* Relleno debajo del agua pero visible sobre el fondo negro */}
               <Layer
                 id="country-fills"
                 type="fill"
-                paint={{ 'fill-color': '#1a4a4f', 'fill-opacity': 0.72 }}
+                beforeId="waterway"
+                paint={{ 'fill-color': '#1e5c64', 'fill-opacity': 0.85 }}
               />
-              {/* Glow exterior turquesa */}
+              {/* Glow turquesa — encima de todo */}
               <Layer
                 id="country-outline-glow"
                 type="line"
                 paint={{
-                  'line-color': '#4de8c8',
-                  'line-width': ['interpolate', ['linear'], ['zoom'], 1, 5, 4, 9, 7, 12],
-                  'line-opacity': 0.22,
-                  'line-blur': 5,
+                  'line-color': '#40dfc0',
+                  'line-width': ['interpolate', ['linear'], ['zoom'], 1, 6, 4, 10, 7, 14],
+                  'line-opacity': 0.28,
+                  'line-blur': 4,
                 }}
               />
-              {/* Línea principal blanca-turquesa, siempre visible */}
+              {/* Línea sólida principal — siempre encima */}
               <Layer
                 id="country-outline"
                 type="line"
                 paint={{
-                  'line-color': '#c8f5ed',
-                  'line-width': ['interpolate', ['linear'], ['zoom'], 1, 1.6, 4, 2.4, 7, 3.5],
+                  'line-color': '#d4f5ee',
+                  'line-width': ['interpolate', ['linear'], ['zoom'], 1, 1.8, 4, 2.6, 7, 4],
                   'line-opacity': 1,
                 }}
               />
