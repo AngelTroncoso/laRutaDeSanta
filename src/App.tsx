@@ -340,50 +340,53 @@ function App() {
     setPlaying(false)
   }
 
-  // ── Contornos: inyectados directo en MapLibre al cargar el estilo ──
-  // Se usa useCallback para que la referencia sea estable
+  // ── Contornos: inyectados en MapLibre cuando el estilo Carto está completamente listo ──
   const handleMapLoad = useCallback(() => {
     const map = mapRef.current?.getMap()
     if (!map) return
-    if (map.getSource('cb-src')) return // ya cargado (hot-reload)
 
-    map.addSource('cb-src', { type: 'geojson', data: countryBoundariesData })
+    const addBorders = () => {
+      // Si ya están, no duplicar
+      if (map.getSource('cb-src')) return
 
-    // Relleno tierra: insertado justo después del background (index 0)
-    const layers = map.getStyle()?.layers ?? []
-    const insertBefore = layers.length > 1 ? layers[1].id : undefined
+      try {
+        map.addSource('cb-src', { type: 'geojson', data: countryBoundariesData })
 
-    map.addLayer({
-      id: 'cb-fill',
-      type: 'fill',
-      source: 'cb-src',
-      paint: { 'fill-color': '#1a4a52', 'fill-opacity': 0.80 },
-    }, insertBefore)
+        // Relleno tierra verde oscuro — primero en la pila para no tapar agua
+        map.addLayer(
+          { id: 'cb-fill', type: 'fill', source: 'cb-src',
+            paint: { 'fill-color': '#1a4a52', 'fill-opacity': 0.80 } },
+          map.getStyle().layers[1]?.id,   // sobre background, bajo todo lo demás
+        )
 
-    // Glow blanco difuso — al final de la pila (encima de todo)
-    map.addLayer({
-      id: 'cb-glow',
-      type: 'line',
-      source: 'cb-src',
-      paint: {
-        'line-color': '#ffffff',
-        'line-width': ['interpolate', ['linear'], ['zoom'], 1, 3, 4, 6, 8, 10],
-        'line-opacity': 0.15,
-        'line-blur': 4,
-      },
-    })
+        // Glow blanco suave
+        map.addLayer({
+          id: 'cb-glow', type: 'line', source: 'cb-src',
+          paint: {
+            'line-color': '#ffffff',
+            'line-width': ['interpolate', ['linear'], ['zoom'], 1, 3, 4, 6, 8, 10],
+            'line-opacity': 0.15, 'line-blur': 4,
+          },
+        })
 
-    // Línea blanca sólida — siempre encima de todo
-    map.addLayer({
-      id: 'cb-line',
-      type: 'line',
-      source: 'cb-src',
-      paint: {
-        'line-color': '#ffffff',
-        'line-width': ['interpolate', ['linear'], ['zoom'], 1, 1.2, 4, 1.8, 7, 2.8],
-        'line-opacity': 0.80,
-      },
-    })
+        // Línea blanca sólida al tope de la pila
+        map.addLayer({
+          id: 'cb-line', type: 'line', source: 'cb-src',
+          paint: {
+            'line-color': '#ffffff',
+            'line-width': ['interpolate', ['linear'], ['zoom'], 1, 1.2, 4, 1.8, 7, 2.8],
+            'line-opacity': 0.80,
+          },
+        })
+      } catch {
+        // silenciar errores de capas duplicadas
+      }
+    }
+
+    // styledata se dispara cada vez que el estilo termina de cargarse por completo
+    map.on('styledata', addBorders)
+    // también intentar inmediatamente por si el estilo ya estaba listo
+    addBorders()
   }, [])
 
   return (
@@ -431,10 +434,20 @@ function App() {
           <div className="stop-list">
             {filteredStops.map((stop, index) => {
               const globalIdx = stops.findIndex((s) => s.city === stop.city && s.country === stop.country)
+              // parada activa: la más cercana en este continente a la posición actual de Santa
+              const isActive = stop.city === activeStop.city && stop.country === activeStop.country
+              // si Santa no está en este continente, resaltar la próxima parada de este continente
+              const santaInContinent = filteredStops.some(
+                (s) => s.city === activeStop.city && s.country === activeStop.country
+              )
+              const isNextInContinent = !santaInContinent &&
+                globalIdx === filteredStops
+                  .map((s) => stops.findIndex((g) => g.city === s.city && g.country === s.country))
+                  .filter((i) => i >= routePosition.index)[0]
               return (
                 <button
                   key={stop.city}
-                  className={`stop-row ${stop.city === activeStop.city ? 'active' : ''} ${globalIdx < routePosition.index ? 'visited' : ''}`}
+                  className={`stop-row ${(isActive || isNextInContinent) ? 'active' : ''} ${globalIdx < routePosition.index ? 'visited' : ''}`}
                   onClick={() => {
                     setProgress((globalIdx / Math.max(1, stops.length - 1)) * 100)
                     setPlaying(false)
